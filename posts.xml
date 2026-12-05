@@ -15,7 +15,7 @@
 <link>https://cheryl-kdio.github.io/posts.html</link>
 </image>
 <generator>quarto-1.6.40</generator>
-<lastBuildDate>Sat, 05 Dec 2026 18:07:37 GMT</lastBuildDate>
+<lastBuildDate>Sat, 05 Dec 2026 18:12:04 GMT</lastBuildDate>
 <item>
   <title>Basics of Derivative Pricing</title>
   <dc:creator>Cheryl KOUADIO</dc:creator>
@@ -248,7 +248,7 @@ This pricing formula assumes the absence of arbitrage and uses a risk-neutral pr
   <category>paper</category>
   <category>m2mo</category>
   <guid>https://cheryl-kdio.github.io/posts/finance/derivatives/pricing-basics.html</guid>
-  <pubDate>Sat, 05 Dec 2026 18:07:37 GMT</pubDate>
+  <pubDate>Sat, 05 Dec 2026 18:12:04 GMT</pubDate>
 </item>
 <item>
   <title>Monte Carlo: from a show of hands to option pricing</title>
