@@ -15,7 +15,1047 @@
 <link>https://cheryl-kdio.github.io/posts.html</link>
 </image>
 <generator>quarto-1.6.40</generator>
-<lastBuildDate>Sun, 15 Nov 2026 10:52:08 GMT</lastBuildDate>
+<lastBuildDate>Sat, 05 Dec 2026 17:44:45 GMT</lastBuildDate>
+<item>
+  <title>Monte Carlo: from a show of hands to option pricing</title>
+  <dc:creator>Cheryl KOUADIO</dc:creator>
+  <link>https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo.html</link>
+  <description><![CDATA[ 
+
+
+
+
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
+<p>Back in high school, we chose our class representative by a show of hands. No secret ballot, no envelopes: thirty arms in the air and a teacher counting them. The process broke every rule of a real election. It also taught us an idea that quantitative finance uses every day. Here is the idea. We give every student a card: a 1 for a vote for Pauliane, a 0 otherwise. We add up the cards and divide by the number of students. We get Pauliane’s share of the vote. A percentage is the <strong>mean</strong> of a pile of zeros and ones.</p>
+<p>Now the school grows to ten thousand students. Collecting every card takes a week. So we pick four hundred students at random and average their cards only. We do not get the exact answer. We get close, and the size of our error follows rules we can compute. This is the <strong>Monte Carlo method</strong>: we estimate a quantity by averaging random draws.</p>
+<p>Finance needs this method because many prices are averages. The price of an option is the average of its future payoffs, brought back to today. For simple contracts, a formula gives this average. For most contracts traded in practice, no formula exists.</p>
+<p>This leads to our question: <strong>how can an average of random draws give a reliable value for a quantity we cannot compute directly, and how is it used in the real world?</strong> We answer in three steps. First, we define the tools: random variable, expectation and law of large numbers. Second, we measure the error of the method with the central limit theorem. Third, we price a European call option and compare our estimate with the Black-Scholes formula.</p>
+</section>
+<section id="the-tools-random-variable-expectation-law-of-large-numbers" class="level2">
+<h2 class="anchored" data-anchor-id="the-tools-random-variable-expectation-law-of-large-numbers">1. The tools: random variable, expectation, law of large numbers</h2>
+<p>Monte Carlo, as said in the introduction, is a method for estimating the average of a random variable. Whenever a quantity can be written as an average, whether it is a vote, an area or an integral nobody knows how to solve, we don’t have to compute it exactly. We can draw random examples, take their mean, and let the law of large numbers do the rest. The key words here are “random variable”, “average” and “law of large numbers”. Let’s break them down. <!-- 
+Whenever a quantity can be written as an average, whether it is a vote, an area or an integral nobody knows how to solve, we don't have to compute it exactly. We can draw random examples, take their mean, and let the law of large numbers do the rest. Of course, there is a catch, and I should be honest about it: the samples must really be random. Ask only your friends, and your "estimate" will tell you more about your friends than about the school. 
+--></p>
+<section id="a-random-variable-turns-an-outcome-into-a-number" class="level3">
+<h3 class="anchored" data-anchor-id="a-random-variable-turns-an-outcome-into-a-number">1.1 A random variable turns an outcome into a number</h3>
+<p>A random variable is a function that assigns a number to each outcome of a random experiment. In our vote, the experiment is “pick a student at random to elect their candidate”. In our case, we are interested in whether a student votes for Pauliane, so we define <img src="https://latex.codecogs.com/png.latex?X%20=%201"> if this student votes for Pauliane and <img src="https://latex.codecogs.com/png.latex?X%20=%200"> otherwise.</p>
+<p>The <strong>law</strong> of <img src="https://latex.codecogs.com/png.latex?X">, also called its <strong>probability distribution</strong> <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BP%7D_X">, gives the probability of each value. If a proportion <img src="https://latex.codecogs.com/png.latex?p"> of the school votes for Pauliane:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AP(X%20=%201)%20=%20p,%20%5Cqquad%20P(X%20=%200)%20=%201%20-%20p.%0A"></p>
+<p><span class="small"><em>For the curious, probabilists call this a Bernoulli law with parameter <img src="https://latex.codecogs.com/png.latex?p">.</em></span></p>
+</section>
+<section id="expectation-and-empirical-mean-two-different-objects" class="level3">
+<h3 class="anchored" data-anchor-id="expectation-and-empirical-mean-two-different-objects">1.2 Expectation and empirical mean: two different objects</h3>
+<p>The word “average” hides two objects. We separate them, because Monte Carlo lives in the gap between them.</p>
+<p>The <strong>expectation</strong> <img src="https://latex.codecogs.com/png.latex?E%5BX%5D"> is a property of the <strong>law</strong>. For a discrete random variable, meaning a variable that takes a countable set of values <img src="https://latex.codecogs.com/png.latex?x_1,%20x_2,%20%5Cldots">, we weight each value by its probability:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AE%5BX%5D%20=%20%5Csum_%7Bi%7D%20x_i%20%5C,%20P(X%20=%20x_i).%0A"></p>
+<p>For our vote, <img src="https://latex.codecogs.com/png.latex?E%5BX%5D%20=%201%20%5Ccdot%20p%20+%200%20%5Ccdot%20(1-p)%20=%20p">. The expectation equals Pauliane’s true share. It is a fixed number, and we do not know it.</p>
+<p>The <strong>empirical mean</strong> is a property of a <strong>sample</strong>. We draw <img src="https://latex.codecogs.com/png.latex?N"> students <img src="https://latex.codecogs.com/png.latex?X_1,%20X_2,%20%5Cldots,%20X_N">. Each draw follows the law of <img src="https://latex.codecogs.com/png.latex?X"> and does not depend on the others: the draws are therefore <em>independent and identically distributed</em> (i.i.d.). We compute</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbar%7BX%7D_N%20=%20%5Cfrac%7B1%7D%7BN%7D%20%5Csum_%7Bi=1%7D%5E%7BN%7D%20X_i.%0A"></p>
+<p>The empirical mean is random: another sample gives another value. Monte Carlo uses <img src="https://latex.codecogs.com/png.latex?%5Cbar%7BX%7D_N">, which we can compute, to estimate <img src="https://latex.codecogs.com/png.latex?E%5BX%5D">, which we cannot.</p>
+<p>Let’s run the poll. We set Pauliane’s true share at <img src="https://latex.codecogs.com/png.latex?p=52%5C%25"> in a school of 10 000 students, and we ask 400 of them.</p>
+<div id="poll" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># True share of the vote</span></span>
+<span id="cb1-2">p_true <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.52</span></span>
+<span id="cb1-3">school <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.zeros(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10_000</span>)</span>
+<span id="cb1-4">school[:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5_200</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>                      <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 5 200 out of 10 000 cards with a 1</span></span>
+<span id="cb1-5"></span>
+<span id="cb1-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Draw 400 students at random and compute the empirical mean</span></span>
+<span id="cb1-7">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb1-8">sample <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.choice(school, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">400</span>)   <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># 400 students drawn at random</span></span>
+<span id="cb1-9"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Poll estimate: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>sample<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>mean()<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">   True share: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>p_true<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.0%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Poll estimate: 51.5%   True share: 52%</code></pre>
+</div>
+</div>
+<p>Our poll gives 51.5 %. We are close to 52 %. This is not exact and we have a discrepancy of 0.5 points.</p>
+</section>
+<section id="the-law-of-large-numbers-the-empirical-mean-settles-down" class="level3">
+<h3 class="anchored" data-anchor-id="the-law-of-large-numbers-the-empirical-mean-settles-down">1.3 The law of large numbers: the empirical mean settles down</h3>
+<p>The law of large numbers is a theorem that states that the empirical mean of i.i.d. draws/sample converges to the expectation, provided this expectation exists, i.e.&nbsp;the random variable is integrable. In mathematical alphabet, we write it as follows.</p>
+<div class="theorem">
+<p class="theorem-title">
+Theorem: Law of large numbers
+</p>
+<p>If <img src="https://latex.codecogs.com/png.latex?X_1,%20X_2,%20%5Cldots"> are i.i.d. with <img src="https://latex.codecogs.com/png.latex?E%5B%7CX%7C%5D%20%3C%20%5Cinfty"> and expectation <img src="https://latex.codecogs.com/png.latex?E%5BX%5D">, then, almost surely, <img src="https://latex.codecogs.com/png.latex?%0A%5Cbar%7BX%7D_N%20=%20%5Cfrac%7B1%7D%7BN%7D%20%5Csum_%7Bi=1%7D%5E%7BN%7D%20X_i%20%5Cxrightarrow%5BN%20%5Cto%20%5Cinfty%5D%7B%5Ctext%7Ba.s.%7D%7D%20E%5BX%5D.%0A"></p>
+</div>
+<p>Let’s watch it happen. We interview students one by one and track the running mean.</p>
+<div id="cell-fig-running-mean" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">7</span>)</span>
+<span id="cb3-2">draws <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.binomial(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, p_true, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5_000</span>) <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Total of 5 000 students drawn</span></span>
+<span id="cb3-3">running_mean <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.cumsum(draws) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.arange(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(draws) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># running mean of the draws</span></span>
+<span id="cb3-4"></span>
+<span id="cb3-5">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots()</span>
+<span id="cb3-6">ax.plot(running_mean, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>BLUE, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Empirical mean"</span>)</span>
+<span id="cb3-7">ax.axhline(p_true, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ORANGE, ls<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"True share (52 %)"</span>)</span>
+<span id="cb3-8">ax.set_xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Number of students interviewed"</span>)</span>
+<span id="cb3-9">ax.set_ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Estimated share"</span>)</span>
+<span id="cb3-10">ax.set_ylim(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.8</span>)</span>
+<span id="cb3-11">ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">lambda</span> y, _: <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>y<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.0%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>))</span>
+<span id="cb3-12">ax.legend()</span>
+<span id="cb3-13">plt.show()</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-running-mean" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-running-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo_files/figure-html/fig-running-mean-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-running-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Running mean of the poll as we interview more students. The dashed line marks the true share.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Figure&nbsp;1 shows two phases. At first, each new student moves the mean a lot. After a few thousand students, the mean barely moves and stays near 52 %.</p>
+<p>This is the behaviour we expect from the law of large numbers. The empirical mean settles down around the true expectation. However, it says nothing about the distance to the truth, i.e.&nbsp;the <strong>error</strong>, after <img src="https://latex.codecogs.com/png.latex?N"> draws. A second theorem answers that question.</p>
+<p><em>Of course, there is a catch to get the law of large numbers to work, and we should be honest about it: the samples must really be random. Ask only your friends, and your “estimate” will tell you more about your friends than about the school.</em></p>
+</section>
+</section>
+<section id="how-large-is-the-error" class="level2">
+<h2 class="anchored" data-anchor-id="how-large-is-the-error">2. How large is the error?</h2>
+<section id="the-standard-deviation-property-measures-the-error" class="level3">
+<h3 class="anchored" data-anchor-id="the-standard-deviation-property-measures-the-error">2.1 The standard deviation property measures the error</h3>
+<p>To quantify how far we are from the true value of the expectation, we refer to something which measures the distance between the estimate and the truth. For a random variable, the property that measures it is the <strong>standard deviation</strong>: <img src="https://latex.codecogs.com/png.latex?%0A%5Csigma_X%20=%20%5Csqrt%7BVar(X)%7D,%0A"> with <img src="https://latex.codecogs.com/png.latex?Var(X)%20=%20E%5B(X%20-%20E%5BX%5D)%5E2%5D">.</p>
+<p>To empirically measure the standard deviation, we draw <img src="https://latex.codecogs.com/png.latex?N"> values of <img src="https://latex.codecogs.com/png.latex?X">, compute their mean <img src="https://latex.codecogs.com/png.latex?%5Cbar%7BX%7D_N">, and compute the standard deviation of the draws: <img src="https://latex.codecogs.com/png.latex?%0A%5Chat%7B%5Csigma%7D_X%20=%20%5Csqrt%7B%5Cfrac%7B1%7D%7BN-1%7D%20%5Csum_%7Bi=1%7D%5E%7BN%7D%20(X_i%20-%20%5Cbar%7BX%7D_N)%5E2%7D.%0A"></p>
+<p>For our case, we are interested in the standard deviation of the empirical mean <img src="https://latex.codecogs.com/png.latex?%5Cbar%7BX%7D_N">. We call this standard deviation the <strong>standard error</strong> of the estimate. It is given by the formula <img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B%5Csigma_X%7D%7B%5Csqrt%7BN%7D%7D,%0A"> where <img src="https://latex.codecogs.com/png.latex?%5Csigma_X"> is the standard deviation of the random variable <img src="https://latex.codecogs.com/png.latex?X"> and <img src="https://latex.codecogs.com/png.latex?N"> is the number of draws. By independence of the draws, <img src="https://latex.codecogs.com/png.latex?Var(%5Cbar%7BX%7D_N)%20=%20%5Cfrac%7B1%7D%7BN%5E2%7D%20%5Csum_%7Bi=1%7D%5E%7BN%7D%20Var(X_i)%20=%20%5Cfrac%7B%5Csigma_X%5E2%7D%7BN%7D">, hence the square root. For our vote, <img src="https://latex.codecogs.com/png.latex?%5Csigma_X%5E2%20=%20p(1-p)">, so the standard error equals <img src="https://latex.codecogs.com/png.latex?%5Csqrt%7B0.52%20%5Ctimes%200.48%20/%20400%7D%20%5Capprox%202.5%5C%20%5C%25">.</p>
+<div class="theorem">
+<p class="theorem-title">
+The price of precision : <img src="https://latex.codecogs.com/png.latex?1/%5Csqrt%7BN%7D">.
+</p>
+<p>The standard error decreases as <img src="https://latex.codecogs.com/png.latex?1/%5Csqrt%7BN%7D">. To halve the error, we need four times more draws. To divide it by ten, we need a hundred times more.</p>
+</div>
+<!-- 
+
+::: {#cell-fig-error-rate .cell execution_count=4}
+``` {.python .cell-code}
+sizes = np.array([100, 300, 1_000, 3_000, 10_000, 30_000, 100_000])
+rng = np.random.default_rng(3)
+observed = [np.std(rng.binomial(n, p_true, size=1_000) / n) for n in sizes]
+theory = np.sqrt(p_true * (1 - p_true) / sizes)
+
+fig, ax = plt.subplots()
+ax.loglog(sizes, theory, color=ORANGE, lw=2, label=r"Theory: $\sigma_X/\sqrt{N}$")
+ax.loglog(sizes, observed, "o", color=BLUE, label="Observed (1 000 polls per size)")
+ax.set_xlabel("Sample size N")
+ax.set_ylabel("Standard error")
+ax.legend()
+plt.show()
+```
+
+::: {.cell-output .cell-output-display}
+![Standard error of the poll as a function of sample size, on a log-log scale. The slope equals -1/2.](monte-carlo_files/figure-html/fig-error-rate-output-1.png){#fig-error-rate}
+:::
+:::
+
+
+On a log-log scale, the error follows a line of slope $-1/2$ (@fig-error-rate). This rate does not depend on the dimension of the problem. It makes Monte Carlo both robust and slow; we return to this point in the conclusion. 
+-->
+</section>
+<section id="the-central-limit-theorem-gives-the-shape-of-the-error" class="level3">
+<h3 class="anchored" data-anchor-id="the-central-limit-theorem-gives-the-shape-of-the-error">2.2 The central limit theorem gives the shape of the error</h3>
+<section id="the-error-is-normally-distributed" class="level4">
+<h4 class="anchored" data-anchor-id="the-error-is-normally-distributed">2.2.1 The error is normally distributed</h4>
+<p>We repeat our 400-student poll 10 000 times and plot the 10 000 estimates.</p>
+<div id="cell-fig-clt" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1">N <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">400</span></span>
+<span id="cb4-2">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb4-3">estimates <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.binomial(N, p_true, size<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10_000</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N</span>
+<span id="cb4-4"></span>
+<span id="cb4-5">std_error <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sqrt(p_true <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> p_true) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N)</span>
+<span id="cb4-6">grid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.42</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.62</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">300</span>)</span>
+<span id="cb4-7"></span>
+<span id="cb4-8">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots()</span>
+<span id="cb4-9">ax.hist(estimates, bins<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>np.arange(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.4</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.64</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> N), density<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>,</span>
+<span id="cb4-10">        color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>BLUE, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.6</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Poll estimates"</span>)</span>
+<span id="cb4-11">ax.plot(grid, norm.pdf(grid, p_true, std_error), color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ORANGE, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>,</span>
+<span id="cb4-12">        label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Normal law (CLT)"</span>)</span>
+<span id="cb4-13">ax.axvline(p_true, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>GREY, ls<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>)</span>
+<span id="cb4-14">ax.set_xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Estimated share"</span>)</span>
+<span id="cb4-15">ax.xaxis.set_major_formatter(plt.FuncFormatter(<span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">lambda</span> x, _: <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>x<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.0%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>))</span>
+<span id="cb4-16">ax.set_yticks([])</span>
+<span id="cb4-17">ax.legend()</span>
+<span id="cb4-18">plt.show()</span>
+<span id="cb4-19"></span>
+<span id="cb4-20"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Standard error (theory): </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>std_error<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb4-21"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Polls within 5 points of the truth: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>np<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>mean(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(estimates <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> p_true) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.05</span>)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1%}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-clt" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-clt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo_files/figure-html/fig-clt-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-clt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: 10 000 polls of 400 students each. The orange curve is the normal law predicted by the central limit theorem.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Standard error (theory): 2.50%
+Polls within 5 points of the truth: 95.1%</code></pre>
+</div>
+</div>
+<p>The estimates form a bell curve centred on 52 %. The <strong>central limit theorem</strong> explains this shape.</p>
+<div class="theorem">
+<p class="theorem-title">
+Theorem: Central limit theorem
+</p>
+<p>If <img src="https://latex.codecogs.com/png.latex?X_1,%20X_2,%20%5Cldots"> are i.i.d. samples from a random variable <img src="https://latex.codecogs.com/png.latex?X"> with expectation <img src="https://latex.codecogs.com/png.latex?E%5BX%5D"> and standard deviation <img src="https://latex.codecogs.com/png.latex?%5Csigma_X">, then for large <img src="https://latex.codecogs.com/png.latex?N"> <img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B%5Cbar%7BX%7D_N%20-%20E%5BX%5D%7D%7B%5Csigma_X%20/%20%5Csqrt%7BN%7D%7D%20%5Capprox%20%5Cmathcal%7BN%7D(0,%201),%0A"></p>
+<p>with <img src="https://latex.codecogs.com/png.latex?Var(%5Cbar%7BX%7D_N)%20=%20%5Csigma_X%5E2%20/%20N">.</p>
+<p><span class="small"><em>It is read as follows: for large <img src="https://latex.codecogs.com/png.latex?N">, <img src="https://latex.codecogs.com/png.latex?%5Cbar%7BX%7D_N"> follows approximately a normal law with mean <img src="https://latex.codecogs.com/png.latex?E%5BX%5D"> and standard deviation <img src="https://latex.codecogs.com/png.latex?%5Cfrac%7B%5Csigma_X%7D%7B%5Csqrt%7BN%7D%7D">. For the curious, the theorem implicitly requires <img src="https://latex.codecogs.com/png.latex?E%5BX%5E2%5D%20%3C%20%5Cinfty">.</em></span></p>
+</div>
+</section>
+<section id="from-standard-error-to-confidence-interval" class="level4">
+<h4 class="anchored" data-anchor-id="from-standard-error-to-confidence-interval">2.2.2 From standard error to confidence interval</h4>
+<p>It is (or should be) common knowledge that a normal variable lands within 1.96 standard deviations of its mean 95 % of the time. We deduce a 95 % confidence interval for <img src="https://latex.codecogs.com/png.latex?E%5BX%5D">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cleft%5B%5C,%20%5Cbar%7BX%7D_N%20-%201.96%20%5C,%20%5Cfrac%7B%5Chat%7B%5Csigma%7D_X%7D%7B%5Csqrt%7BN%7D%7D%20%5C;%20,%20%5C;%20%5Cbar%7BX%7D_N%20+%201.96%20%5C,%20%5Cfrac%7B%5Chat%7B%5Csigma%7D_X%7D%7B%5Csqrt%7BN%7D%7D%20%5C,%5Cright%5D,%0A"></p>
+<p>where <img src="https://latex.codecogs.com/png.latex?%5Chat%7B%5Csigma%7D_X"> is the standard deviation of the sample. We estimate <img src="https://latex.codecogs.com/png.latex?%5Csigma_X"> from the same draws: the method measures its own error.</p>
+<p>For 400 students, the margin equals <img src="https://latex.codecogs.com/png.latex?1.96%20%5Ctimes%202.5%5C%20%5C%25%20%5Capprox%205"> points. The simulation confirms it: 95 % of our polls land within 5 points of the truth. A poll of 400 people is precise to about <img src="https://latex.codecogs.com/png.latex?%5Cpm"> 5 points, not <img src="https://latex.codecogs.com/png.latex?%5Cpm"> 2.</p>
+</section>
+</section>
+</section>
+<section id="a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices" class="level2">
+<h2 class="anchored" data-anchor-id="a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices">3. A general recipe: Monte Carlo (from votes to integrals to prices)</h2>
+<section id="an-integral-is-an-expectation" class="level3">
+<h3 class="anchored" data-anchor-id="an-integral-is-an-expectation">3.1 An integral is an expectation</h3>
+<p>The vote trick works beyond votes. Let <img src="https://latex.codecogs.com/png.latex?U"> follow a uniform law on <img src="https://latex.codecogs.com/png.latex?%5B0,%201%5D">. Then <img src="https://latex.codecogs.com/png.latex?E%5Bf(U)%5D%20=%20%5Cint_0%5E1%20f(u)%5C,%20du">. To compute an integral, we draw values of <img src="https://latex.codecogs.com/png.latex?U">, apply <img src="https://latex.codecogs.com/png.latex?f"> and average.</p>
+<p>Let’s estimate <img src="https://latex.codecogs.com/png.latex?%5Cpi">. We throw points uniformly in the unit square. A point lands in the quarter disc of radius 1 with probability <img src="https://latex.codecogs.com/png.latex?%5Cpi/4">, the area of the quarter disc. We set <img src="https://latex.codecogs.com/png.latex?X%20=%201"> when the point lands inside: we are back to a vote. Then <img src="https://latex.codecogs.com/png.latex?%5Cpi%20=%204%5C,E%5BX%5D">.</p>
+<div id="cell-fig-pi" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb6-2">points <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.random((<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1_000_000</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>))</span>
+<span id="cb6-3">inside <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (points <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">sum</span>(axis<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span></span>
+<span id="cb6-4"></span>
+<span id="cb6-5">pi_hat <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> inside.mean()</span>
+<span id="cb6-6">pi_se <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> inside.std() <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.sqrt(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(inside))</span>
+<span id="cb6-7"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Estimate: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>pi_hat<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> ± </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> pi_se<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">   True value: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>np<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>pi<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb6-8"></span>
+<span id="cb6-9">show <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> points[:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2_000</span>]</span>
+<span id="cb6-10">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4.5</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4.5</span>))</span>
+<span id="cb6-11">ax.scatter(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>show[inside[:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2_000</span>]].T, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ORANGE, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Inside"</span>)</span>
+<span id="cb6-12">ax.scatter(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>show[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">~</span>inside[:<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2_000</span>]].T, s<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>BLUE, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Outside"</span>)</span>
+<span id="cb6-13">t <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.linspace(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, np.pi <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>)</span>
+<span id="cb6-14">ax.plot(np.cos(t), np.sin(t), color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"black"</span>, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="cb6-15">ax.set_aspect(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"equal"</span>)</span>
+<span id="cb6-16">ax.grid(<span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>)</span>
+<span id="cb6-17">ax.legend(loc<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"upper left"</span>, bbox_to_anchor<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.02</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>))</span>
+<span id="cb6-18">plt.show()</span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Estimate: 3.1405 ± 0.0032   True value: 3.1416</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-pi" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo_files/figure-html/fig-pi-output-2.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: 2 000 random points in the unit square. The proportion of orange points estimates π/4.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>With one million points, we obtain 3.1405 with a margin of ±0.0032. The true value, 3.1416, lies inside the interval.</p>
+</section>
+<section id="an-option-price-is-an-expectation" class="level3">
+<h3 class="anchored" data-anchor-id="an-option-price-is-an-expectation">3.2 An option price is an expectation</h3>
+<p>A European call gives its holder the right to buy a stock at a fixed price <img src="https://latex.codecogs.com/png.latex?K">, the <strong>strike</strong>, on a fixed date <img src="https://latex.codecogs.com/png.latex?T">, the <strong>maturity</strong>. At maturity, the holder exercises only if the stock price <img src="https://latex.codecogs.com/png.latex?S_T"> exceeds <img src="https://latex.codecogs.com/png.latex?K">. The payoff equals</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A(S_T%20-%20K)%5E+%20=%20%5Cmax(S_T%20-%20K,%20%5C,%200).%0A"></p>
+<p>If the stock ends at 120 and the strike equals 100, the payoff equals 20. If the stock ends at 90, the payoff equals 0.</p>
+<p>Pricing theory shows that the price today equals the discounted expectation of the payoff, computed under a probability called <strong>risk-neutral</strong>:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AC%20=%20e%5E%7B-rT%7D%20%5C,%20E%5Cbig%5B(S_T%20-%20K)%5E+%5Cbig%5D,%0A"></p>
+<p>where <img src="https://latex.codecogs.com/png.latex?r"> is the risk-free interest rate. We accept this result here; its justification, the absence of arbitrage, deserves its <a href="../../../../posts/finance/derivatives/pricing-basics.html">own article</a>. The price is an expectation, so Monte Carlo applies.</p>
+<p>We still need a model for <img src="https://latex.codecogs.com/png.latex?S_T">. The Black-Scholes model assumes</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AS_T%20=%20S_0%20%5Cexp%5C!%5CBig(%20%5Cbig(r%20-%20%5Ctfrac%7B%5Csigma%5E2%7D%7B2%7D%5Cbig)%20T%20+%20%5Csigma%20%5Csqrt%7BT%7D%20%5C,%20Z%20%5CBig),%20%5Cqquad%20Z%20%5Csim%20%5Cmathcal%7BN%7D(0,%201),%0A"></p>
+<p>where <img src="https://latex.codecogs.com/png.latex?S_0"> is today’s price and <img src="https://latex.codecogs.com/png.latex?%5Csigma"> is the <strong>volatility</strong> of the stock. The recipe has four steps:</p>
+<ol type="1">
+<li>Draw <img src="https://latex.codecogs.com/png.latex?N"> values of <img src="https://latex.codecogs.com/png.latex?Z">.</li>
+<li>Compute <img src="https://latex.codecogs.com/png.latex?N"> final prices <img src="https://latex.codecogs.com/png.latex?S_T">.</li>
+<li>Compute the <img src="https://latex.codecogs.com/png.latex?N"> payoffs.</li>
+<li>Average them and discount.</li>
+</ol>
+<p>We take <img src="https://latex.codecogs.com/png.latex?S_0%20=%20100">, <img src="https://latex.codecogs.com/png.latex?K%20=%20100">, <img src="https://latex.codecogs.com/png.latex?r%20=%203%5C%20%5C%25">, <img src="https://latex.codecogs.com/png.latex?%5Csigma%20=%2020%5C%20%5C%25"> and <img src="https://latex.codecogs.com/png.latex?T%20=%201"> year.</p>
+<div id="mc-call" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1">S0, K, r, sigma, T <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.03</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.20</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span></span>
+<span id="cb8-2"></span>
+<span id="cb8-3"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> mc_call(n, rng):</span>
+<span id="cb8-4">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">"""Monte Carlo price of a European call, with its standard error."""</span></span>
+<span id="cb8-5">    Z <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.standard_normal(n)                                           <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 1</span></span>
+<span id="cb8-6">    ST <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> S0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.exp((r <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> sigma<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> T <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> sigma <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.sqrt(T) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> Z)    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 2</span></span>
+<span id="cb8-7">    payoffs <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.exp(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>r <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> T) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.maximum(ST <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> K, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>)                     <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 3</span></span>
+<span id="cb8-8">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> payoffs.mean(), payoffs.std(ddof<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.sqrt(n)              <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># step 4</span></span>
+<span id="cb8-9"></span>
+<span id="cb8-10">price, se <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> mc_call(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100_000</span>, np.random.default_rng(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span>))</span>
+<span id="cb8-11"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Monte Carlo price: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>price<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb8-12"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"95 % interval:     [</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>price <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> se<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>price <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> se<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">]"</span>)</span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Monte Carlo price: 9.453
+95 % interval:     [9.366, 9.540]</code></pre>
+</div>
+</div>
+<p>With 100 000 draws, we obtain a price of 9.453 and a 95 % interval of [9.366, 9.540].</p>
+<div class="theorem callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Checking against Black-Scholes
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For this contract, a closed formula exists:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AC%20=%20S_0%20%5C,%20%5CPhi(d_1)%20-%20K%20e%5E%7B-rT%7D%20%5CPhi(d_2),%20%5Cquad%0Ad_1%20=%20%5Cfrac%7B%5Cln(S_0/K)%20+%20(r%20+%20%5Csigma%5E2/2)T%7D%7B%5Csigma%5Csqrt%7BT%7D%7D,%20%5Cquad%0Ad_2%20=%20d_1%20-%20%5Csigma%5Csqrt%7BT%7D,%0A"></p>
+<p>where <img src="https://latex.codecogs.com/png.latex?%5CPhi"> is the cumulative distribution function of the standard normal law. We compute it and track our estimate as <img src="https://latex.codecogs.com/png.latex?N"> grows.</p>
+<div id="cell-fig-call-convergence" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1">d1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (np.log(S0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> K) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> (r <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> sigma<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> T) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> (sigma <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.sqrt(T))</span>
+<span id="cb10-2">d2 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> d1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> sigma <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.sqrt(T)</span>
+<span id="cb10-3">bs_price <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> S0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> norm.cdf(d1) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.exp(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>r <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> T) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> norm.cdf(d2)</span>
+<span id="cb10-4"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Black-Scholes price: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>bs_price<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span>
+<span id="cb10-5"></span>
+<span id="cb10-6">rng <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.random.default_rng(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span>)</span>
+<span id="cb10-7">Z <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rng.standard_normal(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">300_000</span>)</span>
+<span id="cb10-8">ST <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> S0 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.exp((r <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> sigma<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> T <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> sigma <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.sqrt(T) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> Z)</span>
+<span id="cb10-9">payoffs <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.exp(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>r <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> T) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> np.maximum(ST <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> K, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>)</span>
+<span id="cb10-10"></span>
+<span id="cb10-11">ns <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.unique(np.logspace(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>, np.log10(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(payoffs)), <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">60</span>).astype(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">int</span>))</span>
+<span id="cb10-12">means <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array([payoffs[:n].mean() <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> n <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> ns])</span>
+<span id="cb10-13">ses <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.array([payoffs[:n].std(ddof<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> np.sqrt(n) <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> n <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> ns])</span>
+<span id="cb10-14"></span>
+<span id="cb10-15">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots()</span>
+<span id="cb10-16">ax.fill_between(ns, means <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> ses, means <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.96</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> ses,</span>
+<span id="cb10-17">                color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>BLUE, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.2</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"95 </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">% c</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">onfidence band"</span>)</span>
+<span id="cb10-18">ax.plot(ns, means, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>BLUE, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Monte Carlo price"</span>)</span>
+<span id="cb10-19">ax.axhline(bs_price, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>ORANGE, ls<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"--"</span>, label<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Black-Scholes price"</span>)</span>
+<span id="cb10-20">ax.set_xscale(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"log"</span>)</span>
+<span id="cb10-21">ax.set_xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Number of draws N"</span>)</span>
+<span id="cb10-22">ax.set_ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Call price"</span>)</span>
+<span id="cb10-23">ax.legend()</span>
+<span id="cb10-24">plt.show()</span></code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Black-Scholes price: 9.413</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-call-convergence" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-call-convergence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo_files/figure-html/fig-call-convergence-output-2.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-call-convergence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Monte Carlo price of the call and its 95 % confidence band as the number of draws grows. The dashed line marks the Black-Scholes price.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The Black-Scholes formula gives 9.413. This value lies inside our interval. Figure&nbsp;4 shows the band narrowing around it as <img src="https://latex.codecogs.com/png.latex?N"> grows.</p>
+<p><span class="small"><em>We intentionally chose a contract with a known formula to check the method. The method itself never used the formula. Take a complex option where no closed formula exists (for example, an Asian option, whose payoff depends on the average stock price over the year), it also works. We simulate the whole price path instead of <img src="https://latex.codecogs.com/png.latex?S_T"> alone, change the payoff line, and the rest of the code stays the same.</em></span></p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>We asked how an average of random draws can give a reliable value for a quantity we cannot compute. Three results answer this question. First, we write the quantity as an expectation: a share of votes, an area, an option price. Second, the law of large numbers guarantees that the empirical mean converges to this expectation. Third, the standard deviation measures the error, <img src="https://latex.codecogs.com/png.latex?%5Csigma_X%20/%20%5Csqrt%7BN%7D">, and the central limit theorem gives the shape and a confidence interval from the same draws.</p>
+<p>It is important to highlight that Monte Carlo is a method, not a formula. It does not give a price in one line. It gives a recipe: draw, compute, average. The recipe works for any quantity that can be written as an expectation, even when no formula exists. The method has however some limits:</p>
+<ul>
+<li><strong>Slow convergence.</strong> The error decreases as <img src="https://latex.codecogs.com/png.latex?1/%5Csqrt%7BN%7D">. Each extra decimal of precision costs a hundred times more draws.</li>
+<li><strong>Quality of randomness.</strong> Computers produce pseudo-random numbers, and a biased sample gives a biased answer, whatever its size. Interviewing only our friends remains a mistake at any scale.</li>
+</ul>
+<p>Moreover, Monte Carlo computes the expectation under the model we give it. If the model is wrong, that is, if the law of the random variable is wrong, the answer is wrong too. For example, if Black-Scholes describes the stock poorly, we obtain a precise answer to the wrong question.</p>
+<p>This article opens a direction for an upcoming article on <strong>variance reduction techniques</strong> that are used to reduce the error without necessarily increasing the number of draws, and therefore improve the efficiency of Monte Carlo.</p>
+<p>Our class vote broke every rule of a real election. Its arithmetic, however, now prices options.</p>
+
+
+</section>
+
+ ]]></description>
+  <category>probability</category>
+  <category>finance</category>
+  <category>python</category>
+  <guid>https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo.html</guid>
+  <pubDate>Sat, 05 Dec 2026 17:44:45 GMT</pubDate>
+</item>
 <item>
   <title>Basics of Derivative Pricing</title>
   <dc:creator>Cheryl KOUADIO</dc:creator>
@@ -25,57 +1065,220 @@
 
 
 
-<p>In quantitative finance, one is a must know. It is about how to price the derivatives. Even though we can get an idea of the price of a derivative by looking at the market, it is important to understand how to price them. Furthermore, knowing the meaning behind it is important to understand how the market works. In this article, we will introduce the basics of derivative pricing. We will start by defining what a derivative is, then we will introduce the concept of no-arbitrage and finally we will introduce the concept of risk-neutral pricing.</p>
-<section id="what-is-a-derivative" class="level1">
-<h1>What is a derivative?</h1>
-<p>A derivative is a financial instrument whose value depends on the value of another asset, which is called the underlying asset. The underlying asset can be a stock, a bond, a commodity, an index, or even another derivative. The most common types of derivatives are options and futures.</p>
-<p>The dependance on the underlying asset is determined by the so-called payoff function <img src="https://latex.codecogs.com/png.latex?%5Cvarepsilon_T">. It also gives the profit or loss of the derivative at maturity <img src="https://latex.codecogs.com/png.latex?T">. For example, the payoff function of a call option is given by: <img src="https://latex.codecogs.com/png.latex?%0A%5Cvarepsilon_T%20=%20%5Cmax(S_T%20-%20K,%200)%0A"></p>
-<p>where <img src="https://latex.codecogs.com/png.latex?S_T"> is the price of the underlying asset at time <img src="https://latex.codecogs.com/png.latex?T">, <img src="https://latex.codecogs.com/png.latex?K"> is the strike price of the option, and <img src="https://latex.codecogs.com/png.latex?%5Cvarepsilon_T"> is the payoff of the option at time <img src="https://latex.codecogs.com/png.latex?T">.</p>
-<p>In other words, the payoff of a call option is the difference between the price of the underlying asset and the strike price, if the price of the underlying asset is greater than the strike price, and zero otherwise.</p>
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
+<p>Every day, banks sell contracts whose value depends on the future price of a stock, a currency or a barrel of oil. A client buys the right to purchase a share at 100 euros in one year. The bank must quote a price for this right today.</p>
+<p>These contracts are <strong>derivatives</strong>. Their payoff depends on a price we do not know yet. A natural idea is to average the possible payoffs, weighted by their probabilities. This idea raises a problem: whose probabilities? A pessimist and an optimist disagree on the chances that the stock rises. Yet the market quotes one price, and both of them trade at it.</p>
+<p>This leads to our question: <strong>how can we assign a single price to a contract whose payoff depends on an uncertain future, without agreeing on the probabilities of that future?</strong></p>
+<p>We answer in four steps. First, we define a derivative and its payoff. Second, we bring future cash flows back to today with the discount factor. Third, we introduce the no-arbitrage principle and use it to replicate an option in a simple market. Fourth, we extract from this example the risk-neutral measure and the general pricing formula.</p>
 </section>
-<section id="derivative-pricing" class="level1">
-<h1>Derivative pricing</h1>
-<p>To derive the price of a derivative, we need to understand three concepts (by order): the discount factor, the no-arbitrage principle, and the risk-neutral pricing.</p>
-<section id="the-discount-factor" class="level2">
-<h2 class="anchored" data-anchor-id="the-discount-factor">1. The discount factor</h2>
-<p>Since derivatives are all about promises to pay in the future, it is important to know how to value them in the present. This is where the discount factor comes into play.</p>
-<p>The discount factor is a way to determine the present value of a future cash flow. It is based on the idea that a given currency unit today, let’s say euro, is not worth the same in the future. To know how this varies, we often talk of the interest rate ( for example, the one you are subjected where you have a bank account and want to spare some money in the liquid account). Moreover, it is important to know the period of time for which it is applied. Let’s say that the yearly interest rate is <img src="https://latex.codecogs.com/png.latex?r">. The value of 1 euro in one year is <img src="https://latex.codecogs.com/png.latex?%5Cleft(1+r%20%5Ctimes%20Period(T-t)%20%5Cright)"> where Period(T-t) is the number of years between the time <img src="https://latex.codecogs.com/png.latex?t"> and the time <img src="https://latex.codecogs.com/png.latex?T">. For example, if we want to know the value of 1 euro in 6 months, then Period(T-t) = 0.5.</p>
-<p>Hence, the discount factor is given by the valeur of 1 euro we might receive in the future in the present. It is given by: <img src="https://latex.codecogs.com/png.latex?%0A%5Cbeta(t,T)%20=%20%5Cfrac%7B1%7D%7B%5Cleft(%201+r%20%5Ctimes%20Period(T-t)%20%5Cright)%7D.%0A"></p>
-<p>Since the interest rate is often small, we can use the approximation <img src="https://latex.codecogs.com/png.latex?%5Cbeta(t,T)%20%5Capprox%20e%5E%7B-r%20%5Ctimes%20Period(T-t)%7D">.</p>
+<section id="what-is-a-derivative" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-a-derivative">1. What is a derivative?</h2>
+<p>A derivative is a contract whose value depends on the price of another asset, the <strong>underlying</strong>. The underlying can be a stock, a bond, a commodity, an index or another derivative. Options and futures are the most common derivatives.</p>
+<p>The contract ends at a date <img src="https://latex.codecogs.com/png.latex?T">, the <strong>maturity</strong>. At that date, it pays an amount <img src="https://latex.codecogs.com/png.latex?%5Cvarepsilon_T">, the <strong>payoff</strong>, which depends on the price <img src="https://latex.codecogs.com/png.latex?S_T"> of the underlying. A call option gives its holder the right to buy the underlying at a fixed price <img src="https://latex.codecogs.com/png.latex?K">, the <strong>strike</strong>. Its payoff equals</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cvarepsilon_T%20=%20%5Cmax(S_T%20-%20K,%20%5C,%200).%0A"></p>
+<p>If the stock ends at 120 and the strike equals 100, the holder buys at 100 a share worth 120: the payoff equals 20. If the stock ends at 90, the holder does not exercise: the payoff equals 0.</p>
+<p>The payoff is not the profit. The holder paid a price, the <strong>premium</strong>, to buy the option. The profit equals the payoff minus this premium. This premium is the number we want to compute.</p>
+</section>
+<section id="the-discount-factor-one-euro-today-is-not-one-euro-tomorrow" class="level2">
+<h2 class="anchored" data-anchor-id="the-discount-factor-one-euro-today-is-not-one-euro-tomorrow">2. The discount factor: one euro today is not one euro tomorrow</h2>
+<p>A derivative promises cash in the future. To price it today, we need the value today of a euro received later.</p>
+<p>A bank account answers this question. We deposit 1 euro at a yearly interest rate <img src="https://latex.codecogs.com/png.latex?r">. We write <img src="https://latex.codecogs.com/png.latex?%5Ctau%20=%20T%20-%20t"> for the time, in years, between today <img src="https://latex.codecogs.com/png.latex?t"> and the maturity <img src="https://latex.codecogs.com/png.latex?T">. With simple interest, the account holds <img src="https://latex.codecogs.com/png.latex?1%20+%20r%5Ctau"> euros at <img src="https://latex.codecogs.com/png.latex?T">. Conversely, a euro received at <img src="https://latex.codecogs.com/png.latex?T"> is worth today</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbeta(t,%20T)%20=%20%5Cfrac%7B1%7D%7B1%20+%20r%5Ctau%7D.%0A"></p>
+<p>We call <img src="https://latex.codecogs.com/png.latex?%5Cbeta(t,T)"> the <strong>discount factor</strong>.</p>
+<p>Banks often pay interest several times a year. If the account pays interest <img src="https://latex.codecogs.com/png.latex?n"> times a year, the discount factor becomes <img src="https://latex.codecogs.com/png.latex?(1%20+%20r%5Ctau/n)%5E%7B-n%7D">. When <img src="https://latex.codecogs.com/png.latex?n"> grows, this quantity converges to</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbeta(t,%20T)%20=%20e%5E%7B-r%5Ctau%7D.%0A"></p>
+<p>This is the <strong>continuous compounding</strong> convention. We use it from now on, because it simplifies the calculations. The two conventions give close values when <img src="https://latex.codecogs.com/png.latex?r%5Ctau"> is small: for <img src="https://latex.codecogs.com/png.latex?r%20=%203%5C%20%5C%25"> and <img src="https://latex.codecogs.com/png.latex?%5Ctau%20=%201"> year, <img src="https://latex.codecogs.com/png.latex?1/1.03%20=%200.9709"> and <img src="https://latex.codecogs.com/png.latex?e%5E%7B-0.03%7D%20=%200.9704">.</p>
+<p><span class="small"><em>For the curious: we assume here a constant interest rate. Models with random interest rates replace <img src="https://latex.codecogs.com/png.latex?%5Cbeta(t,T)"> by a random discount factor, and the rest of the reasoning stays the same.</em></span></p>
 </section>
 <section id="the-no-arbitrage-principle" class="level2">
-<h2 class="anchored" data-anchor-id="the-no-arbitrage-principle">2. The no-arbitrage principle</h2>
-<p>By definition, an arbitrage opportunity is a situation where one can make a profit without taking any risk. In other words, it is a situation where one can make money without investing any money.</p>
-<p>In order to ensure consistency in the market about the price of derivatives, we need to ensure that there are no arbitrage opportunities. Moreover, we want the price of a derivative to be essentially determined by the price of the underlying asset. This is where the no-arbitrage principle comes into play. By absence of arbitrage, we mean that if two portfolios from different market places have the same underlying and the same future cash flows, it should have the same price.</p>
-<p>In case of an arbitrage opportunity, one can make a profit without taking any risk. Hence, there would be a demand for the cheaper portfolio and a supply for the more expensive one. This would lead to a change in the price of the two portfolios until they have the same price, meaning there is another factor, other than the underlying price, that is not taken into account in the pricing of the two portfolios.</p>
+<h2 class="anchored" data-anchor-id="the-no-arbitrage-principle">3. The no-arbitrage principle</h2>
+<section id="an-arbitrage-is-a-free-lottery-ticket" class="level3">
+<h3 class="anchored" data-anchor-id="an-arbitrage-is-a-free-lottery-ticket">3.1 An arbitrage is a free lottery ticket</h3>
+<p>An <strong>arbitrage</strong> is a portfolio that costs nothing today, never loses money, and sometimes earns money. If <img src="https://latex.codecogs.com/png.latex?V_t"> denotes the value of the portfolio at time <img src="https://latex.codecogs.com/png.latex?t">, an arbitrage satisfies</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0AV_0%20=%200,%20%5Cqquad%20V_T%20%5Cgeq%200,%20%5Cqquad%20%5Cmathbb%7BP%7D(V_T%20%3E%200)%20%3E%200.%0A"></p>
+<p>A bank deposit is not an arbitrage: it costs 1 euro today. An arbitrage costs nothing and offers a chance of gain without any chance of loss.</p>
+<p>In a liquid market, such opportunities do not last. Traders who spot one buy the cheap asset and sell the expensive one. Their trades move the prices and close the gap. We therefore assume that the market admits <strong>no arbitrage</strong>.</p>
+</section>
+<section id="same-future-cash-flows-same-price-today" class="level3">
+<h3 class="anchored" data-anchor-id="same-future-cash-flows-same-price-today">3.2 Same future cash flows, same price today</h3>
+<p>A first consequence follows. Take two portfolios A and B that pay the same amount at <img src="https://latex.codecogs.com/png.latex?T"> in every possible state of the world. Then A and B have the same price today.</p>
+<p>Suppose A costs less than B. We buy A and sell B. We pocket the difference today. At <img src="https://latex.codecogs.com/png.latex?T">, the payoff of A covers exactly what we owe on B. This strategy is an arbitrage, so the assumption excludes it.</p>
+</section>
+<section id="replicating-a-call-option" class="level3">
+<h3 class="anchored" data-anchor-id="replicating-a-call-option">3.3 Replicating a call option</h3>
+<p>The law of one price gives us a method. If we build a portfolio of stock and cash that pays exactly the payoff of the option, the option must cost what this portfolio costs. We call this portfolio a <strong>replicating portfolio</strong>.</p>
+<p>Let’s apply this method in the simplest market. The stock is worth <img src="https://latex.codecogs.com/png.latex?S_0%20=%20100"> today. In one year, it can take two values only: 120 if it rises, 90 if it falls. To keep the arithmetic simple, we set the interest rate to <img src="https://latex.codecogs.com/png.latex?r%20=%200">. We want to price a call with strike <img src="https://latex.codecogs.com/png.latex?K%20=%20100">.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">State at <img src="https://latex.codecogs.com/png.latex?T"></th>
+<th style="text-align: center;">Stock price <img src="https://latex.codecogs.com/png.latex?S_T"></th>
+<th style="text-align: center;">Call payoff <img src="https://latex.codecogs.com/png.latex?%5Cvarepsilon_T"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Up</td>
+<td style="text-align: center;">120</td>
+<td style="text-align: center;">20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Down</td>
+<td style="text-align: center;">90</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+<p>We build a portfolio with <img src="https://latex.codecogs.com/png.latex?%5CDelta"> shares and <img src="https://latex.codecogs.com/png.latex?b"> euros in the bank account. We want this portfolio to pay 20 in the up state and 0 in the down state:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Bcases%7D%0A120%5C,%5CDelta%20+%20b%20=%2020,%20%5C%5C%0A90%5C,%5CDelta%20+%20b%20=%200.%0A%5Cend%7Bcases%7D%0A"></p>
+<p>We subtract the second equation from the first: <img src="https://latex.codecogs.com/png.latex?30%5C,%5CDelta%20=%2020">, so <img src="https://latex.codecogs.com/png.latex?%5CDelta%20=%202/3">. We then get <img src="https://latex.codecogs.com/png.latex?b%20=%20-60">: we borrow 60 euros. Today, this portfolio costs</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B2%7D%7B3%7D%20%5Ctimes%20100%20-%2060%20%5Capprox%206.67.%0A"></p>
+<p>The portfolio pays the same as the call in both states. By the law of one price, the call is worth <strong>6.67 euros</strong>.</p>
+<p>Notice what we did not use: the probability that the stock rises. Whether this probability equals 10 % or 90 %, the replicating portfolio stays the same, and so does the price. The pessimist and the optimist agree on 6.67 euros, because both can replicate the option at that cost.</p>
+</section>
 </section>
 <section id="the-risk-neutral-measure" class="level2">
-<h2 class="anchored" data-anchor-id="the-risk-neutral-measure">3. The risk-neutral measure</h2>
-<p>It is common to price derivatives by assuming that all investors are risk-neutral, meaning the investors are indifferent to the risk of their investments.</p>
-<p>Hence, it is important to price derivatives under a risk-neutral measure under which the expected future discounted price of the traded asset, conditional on the information available today, equals its current discounted price : This is the so-called martingale property.</p>
-<p>Moreover, the existence of a risk-neutral probability measure implies the absence of arbitrage. In fact, if there was an arbitrage opportunity, then the expected future discounted price of the traded asset would not equal its current discounted price, which would contradict the martingale property.</p>
+<h2 class="anchored" data-anchor-id="the-risk-neutral-measure">4. The risk-neutral measure</h2>
+<section id="a-probability-appears-anyway" class="level3">
+<h3 class="anchored" data-anchor-id="a-probability-appears-anyway">4.1 A probability appears anyway</h3>
+<p>Let’s write the price of the call as a weighted average of its payoffs:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A6.67%20=%20q%20%5Ctimes%2020%20+%20(1%20-%20q)%20%5Ctimes%200.%0A"></p>
+<p>We find <img src="https://latex.codecogs.com/png.latex?q%20=%201/3">. This number looks like a probability: it lies between 0 and 1. Let’s compute the average stock price at <img src="https://latex.codecogs.com/png.latex?T"> with these weights:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cfrac%7B1%7D%7B3%7D%20%5Ctimes%20120%20+%20%5Cfrac%7B2%7D%7B3%7D%20%5Ctimes%2090%20=%2040%20+%2060%20=%20100%20=%20S_0.%0A"></p>
+<p>Under the weights <img src="https://latex.codecogs.com/png.latex?q"> and <img src="https://latex.codecogs.com/png.latex?1%20-%20q">, the stock earns on average exactly the interest rate, here zero. A risky asset that earns on average the risk-free rate: this is what an investor indifferent to risk would require. We call <img src="https://latex.codecogs.com/png.latex?q"> the <strong>risk-neutral probability</strong>.</p>
+<p>In general, if the stock moves from <img src="https://latex.codecogs.com/png.latex?S_0"> to <img src="https://latex.codecogs.com/png.latex?u%20S_0"> or <img src="https://latex.codecogs.com/png.latex?d%20S_0">, and the bank pays a rate <img src="https://latex.codecogs.com/png.latex?r"> over the period, the same calculation gives</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0Aq%20=%20%5Cfrac%7B(1%20+%20r)%20-%20d%7D%7Bu%20-%20d%7D.%0A"></p>
+<p>With <img src="https://latex.codecogs.com/png.latex?u%20=%201.2">, <img src="https://latex.codecogs.com/png.latex?d%20=%200.9"> and <img src="https://latex.codecogs.com/png.latex?r%20=%200">, we find <img src="https://latex.codecogs.com/png.latex?q%20=%200.1/0.3%20=%201/3">. The number <img src="https://latex.codecogs.com/png.latex?q"> lies strictly between 0 and 1 if and only if <img src="https://latex.codecogs.com/png.latex?d%20%3C%201%20+%20r%20%3C%20u">. This condition is exactly the absence of arbitrage. If the stock always beats the bank (<img src="https://latex.codecogs.com/png.latex?d%20%5Cgeq%201%20+%20r">), we borrow and buy the stock: we never lose and sometimes win. If the bank always beats the stock (<img src="https://latex.codecogs.com/png.latex?u%20%5Cleq%201%20+%20r">), we sell the stock short and deposit the money.</p>
 </section>
-<section id="the-pricing-formula" class="level2">
-<h2 class="anchored" data-anchor-id="the-pricing-formula">The pricing formula</h2>
-<p>Using the three concepts introduced above, we can derive the price of a derivative.</p>
-<p>Under the risk-neutral measure, let’s denote it <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">, the price of a derivative is given by the expected value of its future discounted cash flows. In other words, the price of a derivative with payoff <img src="https://latex.codecogs.com/png.latex?%5Cvarepsilon_T"> is given by: <img src="https://latex.codecogs.com/png.latex?%0A%5CPi_t%20=%20%5Cmathbb%7BE%7D%5E%7B%5Cmathbb%7BQ%7D%7D%20%5Cleft%5B%20%5Cbeta(t,T)%20%5Cvarepsilon_T%20%5Cmiddle%7C%20%5Cmathcal%7BF%7D_t%20%5Cright%5D%0A"></p>
-<p>Moreover, under the risk-neutral measure, we know that the discounted price of the underlying asset is a martingale. Mathematically, this means that : <img src="https://latex.codecogs.com/png.latex?%0A%5Cmathbb%7BE%7D%5E%7B%5Cmathbb%7BQ%7D%7D%20%5Cleft%5B%20%5Cbeta(t,T)%20S_T%20%5Cmiddle%7C%20%5Cmathcal%7BF%7D_t%20%5Cright%5D%20=%20%5Cbeta(t,t)%20S_t%20=%20S_t%20%5Ctext%7B%20(since%20$%5Cbeta(t,t)%20=%201$)%7D.%0A"></p>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
+<section id="what-risk-neutral-means-and-what-it-does-not-mean" class="level3">
+<h3 class="anchored" data-anchor-id="what-risk-neutral-means-and-what-it-does-not-mean">4.2 What “risk-neutral” means, and what it does not mean</h3>
+<p>The name misleads. Risk-neutral pricing does <strong>not</strong> assume that investors are indifferent to risk. Real investors demand a premium to hold risky assets, and the real probability <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BP%7D"> reflects their beliefs. The measure <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D"> is a computing device: it gives the prices that a world of risk-neutral investors <em>would</em> produce, and no-arbitrage forces real prices to match them.</p>
+<p><img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D"> shares one property with <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BP%7D">: both measures agree on which events are impossible. We say that <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D"> is <strong>equivalent</strong> to <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BP%7D">. In our example, both measures give a positive probability to the up state and to the down state. They disagree only on the values of these probabilities.</p>
+<p>Under <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">, the discounted price of every traded asset is a <strong>martingale</strong>: its expected future value, given the information available today, equals its value today. We write <img src="https://latex.codecogs.com/png.latex?%5Cmathcal%7BF%7D_t"> for the information available at time <img src="https://latex.codecogs.com/png.latex?t">:</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cmathbb%7BE%7D%5E%7B%5Cmathbb%7BQ%7D%7D%5Cleft%5B%20%5Cbeta(t,T)%5C,%20S_T%20%5C,%5Cmiddle%7C%5C,%20%5Cmathcal%7BF%7D_t%20%5Cright%5D%20=%20S_t.%0A"></p>
+<p>A martingale describes a fair game: on average, we neither win nor lose. In our example, <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5E%7B%5Cmathbb%7BQ%7D%7D%5BS_T%5D%20=%20100%20=%20S_0">.</p>
+</section>
+<section id="the-pricing-formula" class="level3">
+<h3 class="anchored" data-anchor-id="the-pricing-formula">4.3 The pricing formula</h3>
+<p>The derivative is itself a traded asset. Its discounted price is therefore also a martingale under <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">. At maturity, the derivative is worth its payoff <img src="https://latex.codecogs.com/png.latex?%5Cvarepsilon_T">. The martingale property then gives its price <img src="https://latex.codecogs.com/png.latex?%5CPi_t"> at any time <img src="https://latex.codecogs.com/png.latex?t">:</p>
+<div class="theorem">
+<p class="theorem-title">
+Risk-neutral pricing formula
+</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5CPi_t%20=%20%5Cmathbb%7BE%7D%5E%7B%5Cmathbb%7BQ%7D%7D%5Cleft%5B%20%5Cbeta(t,T)%5C,%20%5Cvarepsilon_T%20%5C,%5Cmiddle%7C%5C,%20%5Cmathcal%7BF%7D_t%20%5Cright%5D.%0A"></p>
 </div>
-<div class="callout-title-container flex-fill">
-Note
+<p>In our example, <img src="https://latex.codecogs.com/png.latex?%5CPi_0%20=%20%5Cfrac%7B1%7D%7B3%7D%20%5Ctimes%2020%20+%20%5Cfrac%7B2%7D%7B3%7D%20%5Ctimes%200%20%5Capprox%206.67">. We recover the price of the replicating portfolio.</p>
+<p>Two theorems justify this formula in general markets.</p>
+<div class="theorem">
+<p class="theorem-title">
+Fundamental theorems of asset pricing
+</p>
+<ol type="1">
+<li>The market admits no arbitrage if and only if there exists a probability <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">, equivalent to <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BP%7D">, under which the discounted prices of all traded assets are martingales.</li>
+<li>Under no arbitrage, every payoff can be replicated (the market is <strong>complete</strong>) if and only if this probability <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D"> is unique.</li>
+</ol>
+<p><span class="small"><em>For the curious: Harrison and Kreps (1979) and Harrison and Pliska (1981) proved these results; Dalang, Morton and Willinger (1990) completed the discrete-time case. The direction “<img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D"> exists <img src="https://latex.codecogs.com/png.latex?%5CRightarrow"> no arbitrage” takes three lines. Under <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">, the discounted value of a self-financing portfolio is a martingale. If <img src="https://latex.codecogs.com/png.latex?V_0%20=%200">, then <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BE%7D%5E%7B%5Cmathbb%7BQ%7D%7D%5B%5Cbeta(0,T)%20V_T%5D%20=%200">. Since <img src="https://latex.codecogs.com/png.latex?V_T%20%5Cgeq%200">, we get <img src="https://latex.codecogs.com/png.latex?V_T%20=%200"> <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">-almost surely, hence <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BP%7D">-almost surely by equivalence: no arbitrage.</em></span></p>
 </div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This pricing formula assumes the absence of arbitrage and uses a risk-neutral probability measure. Under this measure, a derivative’s price equals the expected present value of its future cash flows, discounted at the risk-free rate. Together, no-arbitrage, risk-neutral valuation, and discounting allow us to price derivatives consistently with the underlying asset.</p>
-</div>
-</div>
+<p>The first theorem gives the existence of <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">. The second gives its uniqueness, and therefore the uniqueness of the price.</p>
+</section>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>We asked how to assign a single price to a contract whose payoff depends on an uncertain future, without agreeing on the probabilities of that future. Three ideas answer this question. The discount factor brings future cash flows back to today. The no-arbitrage principle forces two portfolios with the same payoffs to share the same price. Replication then builds, from the underlying and cash, a portfolio that pays exactly the payoff of the derivative. The price of the derivative equals the cost of this portfolio, and the real probabilities play no role. This price takes the form of a discounted expectation under the risk-neutral measure <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D">. In our binomial example, the call costs 6.67 euros, whatever the investors believe.</p>
+<p>The framework rests on assumptions that real markets only approximate:</p>
+<ul>
+<li><strong>Completeness.</strong> Real markets include jumps, random volatility and assets that nobody trades. Some payoffs cannot be replicated, several measures <img src="https://latex.codecogs.com/png.latex?%5Cmathbb%7BQ%7D"> coexist, and no-arbitrage gives a range of prices instead of a single one.</li>
+<li><strong>Frictionless trading.</strong> We assumed no transaction costs, unlimited borrowing at the rate <img src="https://latex.codecogs.com/png.latex?r"> and free short selling.</li>
+<li><strong>Model risk.</strong> The price depends on the model of the underlying. In our example, the values 120 and 90 determine the price; in continuous time, the volatility plays this role.</li>
+</ul>
+<p>This article opens two directions. When we let the number of periods of the binomial model grow, the price converges to the Black-Scholes formula. When the expectation has no closed formula, we compute it by simulation with the [Monte Carlo method]{/finance/derivatives/numerical-methods/monte-carlo.qmd}.</p>
+<!-- ---
+title: "Basics of Derivative Pricing"
+subtitle: "Financial Derivatives"
+author:
+  name: Cheryl KOUADIO
+date: last-modified
+categories: [derivatives, pricing, finance, paper, m2mo]
+format:
+  html:
+    toc: true
+aliases:
+  - /posts/m2mo/derivatives/basics_pricing.html
+
+---
+
+In quantitative finance, one is a must know. It is about how to price the derivatives.
+Even though we can get an idea of the price of a derivative by looking at the market, it is important to understand how to price them. Furthermore, knowing the meaning behind it is important to understand how the market works. In this article, we will introduce the basics of derivative pricing. We will start by defining what a derivative is, then we will introduce the concept of no-arbitrage and finally we will introduce the concept of risk-neutral pricing.
+
+# What is a derivative?
+
+A derivative is a financial instrument whose value depends on the value of another asset, which is called the underlying asset. The underlying asset can be a stock, a bond, a commodity, an index, or even another derivative. The most common types of derivatives are options and futures.
+
+The dependance on the underlying asset is determined by the so-called payoff function $\varepsilon_T$. It also gives the profit or loss of the derivative at maturity $T$. 
+For example, the payoff function of a call option is given by:
+$$
+\varepsilon_T = \max(S_T - K, 0)
+$$
+
+where $S_T$ is the price of the underlying asset at time $T$, $K$ is the strike price of the option, and $\varepsilon_T$ is the payoff of the option at time $T$. 
+
+In other words, the payoff of a call option is the difference between the price of the underlying asset and the strike price, if the price of the underlying asset is greater than the strike price, and zero otherwise. 
+
+# Derivative pricing
+
+To derive the price of a derivative, we need to understand three concepts (by order): the discount factor, the no-arbitrage principle, and the risk-neutral pricing.
+
+## 1. The discount factor
+
+Since derivatives are all about promises to pay in the future, it is important to know how to value them in the present. This is where the discount factor comes into play. 
+
+The discount factor is a way to determine the present value of a future cash flow. It  is based on the idea that a given currency unit today, let's say euro, is not worth the same in the future.  To know how this varies, we often talk of the interest rate ( for example, the one you are subjected where you have a bank account and want to spare some money in the liquid account). Moreover, it is important to know the period of time for which it is applied. 
+Let's say that the yearly interest rate is $r$. The value of 1 euro in one year is $\left(1+r \times Period(T-t) \right)$ where Period(T-t) is the number of years between the time $t$ and the time $T$. For example, if we want to know the value of 1 euro in 6 months, then Period(T-t) = 0.5.
+
+Hence, the discount factor is given by the valeur of 1 euro we might receive in the future in the present. It is given by:
+$$
+\beta(t,T) = \frac{1}{\left( 1+r \times Period(T-t) \right)}.
+$$ 
+
+Since the interest rate is often small, we can use the approximation $\beta(t,T) \approx e^{-r \times Period(T-t)}$.
+
+## 2. The no-arbitrage principle
+
+By definition, an arbitrage opportunity is a situation where one can make a profit without taking any risk. In other words, it is a situation where one can make money without investing any money.
+
+In order to ensure consistency in the market about the price of derivatives, we need to ensure that there are no arbitrage opportunities. Moreover, we want the price of a derivative to be essentially determined by the price of the underlying asset. This is where the no-arbitrage principle comes into play. By absence of arbitrage, we mean that if two portfolios from different market places have the same underlying and the same future cash flows, it should have the same price.
+
+In case of an arbitrage opportunity, one can make a profit without taking any risk. Hence, there would be a demand for the cheaper portfolio and a supply for the more expensive one. This would lead to a change in the price of the two portfolios until they have the same price, meaning there is another factor, other than the underlying price, that is not taken into account in the pricing of the two portfolios.
+
+## 3. The risk-neutral measure
+
+It is common to price derivatives by assuming that all investors are risk-neutral, meaning the investors are indifferent to the risk of their investments. 
+
+Hence, it is important to price derivatives under a risk-neutral measure under which the expected future discounted price of the traded asset, conditional on the information available today, equals its current discounted price : This is the so-called martingale property.
+
+Moreover, the existence of a risk-neutral probability measure implies the absence of arbitrage. In fact, if there was an arbitrage opportunity, then the expected future discounted price of the traded asset would not equal its current discounted price, which would contradict the martingale property.
+
+## The pricing formula
+
+Using the three concepts introduced above, we can derive the price of a derivative.
+
+Under the risk-neutral measure, let's denote it  $\mathbb{Q}$, the price of a derivative is given by the expected value of its future discounted cash flows. In other words, the price of a derivative with payoff $\varepsilon_T$ is given by:
+$$
+\Pi_t = \mathbb{E}^{\mathbb{Q}} \left[ \beta(t,T) \varepsilon_T \middle| \mathcal{F}_t \right]
+$$
+
+Moreover, under the risk-neutral measure, we know that the discounted price of the underlying asset is a martingale. Mathematically, this means that :
+$$
+\mathbb{E}^{\mathbb{Q}} \left[ \beta(t,T) S_T \middle| \mathcal{F}_t \right] = \beta(t,t) S_t = S_t \text{ (since $\beta(t,t) = 1$)}.
+$$
 
 
-</section>
+:::{.callout-note}
+This pricing formula assumes the absence of arbitrage and uses a risk-neutral probability measure. Under this measure, a derivative’s price equals the expected present value of its future cash flows, discounted at the risk-free rate. Together, no-arbitrage, risk-neutral valuation, and discounting allow us to price derivatives consistently with the underlying asset.
+::: -->
+
+
 </section>
 
  ]]></description>
@@ -85,7 +1288,7 @@ Note
   <category>paper</category>
   <category>m2mo</category>
   <guid>https://cheryl-kdio.github.io/posts/finance/derivatives/pricing-basics.html</guid>
-  <pubDate>Sun, 15 Nov 2026 10:52:08 GMT</pubDate>
+  <pubDate>Sat, 05 Dec 2026 17:17:48 GMT</pubDate>
 </item>
 <item>
   <title>Particle method for stochastic local volatility valibration</title>
@@ -36516,1013 +37719,6 @@ font-style: inherit;">"spearman"</span>)</span></code></pre></div>
   <category>dependence</category>
   <guid>https://cheryl-kdio.github.io/posts/statistics/dependence/spearman-pearson.html</guid>
   <pubDate>Thu, 06 Feb 2025 23:00:00 GMT</pubDate>
-</item>
-<item>
-  <title>Calibration avec le modèle d’Heston</title>
-  <link>https://cheryl-kdio.github.io/posts/finance/model-calibration/heston.html</link>
-  <description><![CDATA[ 
-
-
-
-
-<p>Le but de ce TP est de calculer des prix d’options sous le modèle d’Heston puis de calibrer ce modèle par filtrage. On considère le modèle suivant :</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Bcases%7D%0AdS_s%20=%20S_s%20%5Cleft(%20rds%20+%20%5Csqrt%7Bv_s%7D%20dW_s%5E1%20%5Cright)%20%5C%5C%0Adv_s%20=%20%5Ckappa%20(%5Cbeta%20-%20v_s)%20ds%20+%20%5Csigma%20%5Csqrt%7Bv_s%7D%20dW_s%5E2%20%5C%5C%0AdW_s%5E1%20dW_s%5E2%20=%20%5Crho%20ds%0A%5Cend%7Bcases%7D%0A%5Cquad%20(1)%0A"></p>
-<p>où <img src="https://latex.codecogs.com/png.latex?W_s%5E1"> et <img src="https://latex.codecogs.com/png.latex?W_s%5E2"> sont deux mouvements browniens et <img src="https://latex.codecogs.com/png.latex?r"> est le taux sans risque. Pour ce modèle, les rendements sont modélisés par un mouvement brownien géométrique avec une variance stochastique.</p>
-<p>La volatilité non observée <img src="https://latex.codecogs.com/png.latex?v_t"> est déterminée par un processus stochastique de retour à la moyenne (1) introduit en 1985 par Cox, Ingersoll et Ross pour la modélisation des taux d’intérêt à court terme.</p>
-<p>Le paramètre <img src="https://latex.codecogs.com/png.latex?%5Ckappa"> est le paramètre de retour à la moyenne positive, <img src="https://latex.codecogs.com/png.latex?%5Cbeta"> est le paramètre positif à long terme et <img src="https://latex.codecogs.com/png.latex?%5Ceta"> la volatilité positive du paramètre de variance. De plus, Heston a introduit une corrélation entre les deux mouvements browniens <img src="https://latex.codecogs.com/png.latex?W_s%5E1"> et <img src="https://latex.codecogs.com/png.latex?W_s%5E2">, représentée par le paramètre <img src="https://latex.codecogs.com/png.latex?%5Crho"> appartenant à <img src="https://latex.codecogs.com/png.latex?%5B-1,1%5D">.</p>
-<section id="pricing-dun-call" class="level1">
-<h1>Pricing d’un call</h1>
-<section id="avec-la-forme-close" class="level2">
-<h2 class="anchored" data-anchor-id="avec-la-forme-close">Avec la forme close</h2>
-<p>Soit un Call de strike K et à échéance <img src="https://latex.codecogs.com/png.latex?%5Ctau"> sous le modèle (1) avec les paramètres suivants : <img src="https://latex.codecogs.com/png.latex?%5Ckappa"> = 4,<img src="https://latex.codecogs.com/png.latex?%5Cbeta"> = 0.03,<img src="https://latex.codecogs.com/png.latex?%5Csigma"> = 0.4,r =0.05,<img src="https://latex.codecogs.com/png.latex?%5Crho">=−0.5,<img src="https://latex.codecogs.com/png.latex?%5Ctau"> = 1, <img src="https://latex.codecogs.com/png.latex?S_0"> = K=100,<img src="https://latex.codecogs.com/png.latex?v_0"> = <img src="https://latex.codecogs.com/png.latex?%5Cbeta">.</p>
-<p>Pour calculer le prix d’un Call, on peut utiliser la formule close de Heston (Heston 1993) :</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0AC(S_0,%20K,%20%5Ctau)%20=%20S_0%20P_1%20-%20K%20e%5E%7B-r%20%5Ctau%7D%20P_2%0A"></p>
-<p>avec :</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0AP_j(x,%20%5Cnu,%20T,%20%5Cln(K))%20=%20%5Cfrac%7B1%7D%7B2%7D%20+%20%5Cfrac%7B1%7D%7B%5Cpi%7D%20%5Cint_0%5E%5Cinfty%20%5CRe%20%5Cleft(%20%5Cfrac%7Be%5E%7B-i%20%5Cln(K)%20u%7D%20f_j(x,%5Cnu,t,u)%7D%7Bi%20u%7D%20%5Cright)%20du%0A"></p>
-<p>où :</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0Ax%20=%20%5Cln(S_t),%20%5Cquad%20f(x,%5Cnu,t,u)%20=%20%5Cexp(C(t,u)%20+%20D(t,u)%20%5Cnu%20+%20i%20%5Cphi%20x)%0A"></p>
-<p>et :</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0AC(T-t%20=%20%5Ctau,%20%5Cphi)%20=%20r%20i%20%5Cphi%20t%20+%20%5Cfrac%7Ba%7D%7B%5Csigma%5E2%7D%20%5Cleft(%20(bj%20-%20%5Crho%20%5Csigma%20%5Cphi%20i%20+%20d)%5Ctau%20-%202%20%5Cln%20%5Cleft(%20%5Cfrac%7B1%20-%20g%20e%5E%7Bd%20%5Ctau%7D%7D%7B1%20-%20g%7D%20%5Cright)%20%5Cright)%0A"></p>
-<p><img src="https://latex.codecogs.com/png.latex?%0AD(T-t%20=%20%5Ctau,%20%5Cphi)%20=%20%5Cleft(%20%5Cfrac%7Bbj%20-%20%5Crho%20%5Csigma%20%5Cphi%20i%20+%20d%7D%7B%5Csigma%5E2%7D%20%5Cright)%20%5Cleft(%20%5Cfrac%7B1%20-%20e%5E%7Bd%20%5Ctau%7D%7D%7B1%20-%20g%20e%5E%7Bd%20%5Ctau%7D%7D%20%5Cright)%0A"></p>
-<p><img src="https://latex.codecogs.com/png.latex?%0Ag%20=%20%5Cfrac%7Bbj%20-%20%5Crho%20%5Csigma%20%5Cphi%20i%20+%20d%7D%7Bbj%20-%20%5Crho%20%5Csigma%20%5Cphi%20i%20-%20d%7D%0A"></p>
-<p><img src="https://latex.codecogs.com/png.latex?%0Ad%20=%20%5Csqrt%7B(%5Crho%20%5Csigma%20%5Cphi%20i%20-%20bj)%5E2%20-%20%5Csigma%5E2%20(2%20u_j%20%5Cphi%20i%20-%20%5Cphi%5E2)%7D%0A"></p>
-<p><img src="https://latex.codecogs.com/png.latex?%0Au_1%20=%201/2,%20%5Cquad%20u_2%20=%20-1/2,%20a%20=%20%5Clambda,%20b%20=%20%5Ckappa%20%5Cbeta,%20%5Cquad%20t_1%20=%20%5Ckappa%20-%20%5Crho%20%5Csigma,%20%5Cquad%20t_2%20=%20%5Ckappa%0A"></p>
-<p>Pour ce faire, nous allons utiliser la fonction <code>Heston_Call_Function.R</code> qui permet de calculer le prix d’un Call sous le modèle d’Heston avec la formule close.</p>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Paramètres</span></span>
-<span id="cb1-2">kappa <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">4</span></span>
-<span id="cb1-3">beta <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.03</span></span>
-<span id="cb1-4">sigma <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.4</span></span>
-<span id="cb1-5">r <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.05</span></span>
-<span id="cb1-6">rho <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.5</span></span>
-<span id="cb1-7">tau <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span></span>
-<span id="cb1-8">S0<span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">100</span></span>
-<span id="cb1-9">K <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">100</span></span>
-<span id="cb1-10">v0 <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> beta</span>
-<span id="cb1-11"></span>
-<span id="cb1-12"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Import Heston_Call_Function.R</span></span>
-<span id="cb1-13"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">source</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"data/Heston_Call_Function.R"</span>)</span>
-<span id="cb1-14"></span>
-<span id="cb1-15"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Calcul du prix du Call</span></span>
-<span id="cb1-16">Call_Heston <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">HestonCallClosedForm</span>(<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">lambda =</span> kappa, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">vbar =</span> beta, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">eta =</span> sigma, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">rho =</span> rho, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">v0 =</span> v0, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">r =</span> r, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">tau =</span> tau, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">S0 =</span> S0, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">K =</span> K)</span>
-<span id="cb1-17"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">cat</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Le prix du Call est de "</span>, Call_Heston)</span></code></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Le prix du Call est de  9.410405</code></pre>
-</div>
-</div>
-</section>
-<section id="avec-la-méthode-de-monte-carlo-schéma-deuler" class="level2">
-<h2 class="anchored" data-anchor-id="avec-la-méthode-de-monte-carlo-schéma-deuler">Avec la méthode de Monte Carlo (Schéma d’Euler)</h2>
-<p>Lorsqu’on a pas accès à la formule close, on peut utiliser la méthode de Monte Carlo pour calculer le prix d’un Call. Il s’agit de simuler le modèle (1) et de calculer le prix du Call à partir des simulations. Pour simuler le modèle (1), on peut utiliser la discrétisation d’Euler du modèle de Heston (Euler and Milstein Discretization, Fabrice Douglas Rouah) ou utiliser la formule de Ito pour le modèle de Heston.</p>
-<p>Dans notre cas, nous allons utiliser la discrétisation d’Euler du modèle de Heston pour simuler le modèle (1) comme suit : <img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Bcases%7D%0AS_t%20=%20S_%7Bt-1%7D%20%5Cleft(1%20+%20r%20%5CDelta%20+%20%5Csqrt%7B%5CDelta%20v_t%7D%20W_t%5E1%20%5Cright)%20%5C%5C%5B10pt%5D%0Av_t%20=%20%5Cleft%7C%20v_%7Bt-1%7D%20+%20%5Ckappa%20%5CDelta%20(%5Cbeta%20-%20v_%7Bt-1%7D)%20+%20%5Csigma%20%5Csqrt%7Bv_%7Bt-1%7D%7D%20%5CDelta%20W_t%5E2%20%5Cright%7C%20%5C%5C%5B10pt%5D%0A%5Ctext%7BCov%7D(W_t%5E1,%20W_t%5E2)%20=%20%5Crho%0A%5Cend%7Bcases%7D%0A"></p>
-<p>avec <img src="https://latex.codecogs.com/png.latex?W_t%5E1"> et <img src="https://latex.codecogs.com/png.latex?W_t%5E2"> des variables aléatoires gaussiennes centrées réduites et corrélées entre elles telles que <img src="https://latex.codecogs.com/png.latex?%5Ctext%7BCov%7D(W_t%5E1,%20W_t%5E2)%20=%20%5Crho">. De plus, <img src="https://latex.codecogs.com/png.latex?%5CDelta%20=%20%5Cfrac%7B%5Ctau%7D%7Bn%7D"> est le pas de discrétisation, avec <img src="https://latex.codecogs.com/png.latex?n"> le nombre de pas de discrétisation.</p>
-<p>Dans notre cas, on définit <img src="https://latex.codecogs.com/png.latex?n%20=%20100"> et on simule <img src="https://latex.codecogs.com/png.latex?M%20=%201000"> modèle (1) pour calculer le prix d’un Call.</p>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">HestonCallMC <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">function</span>(M, N, lambda, vbar, eta, rho, v0, r, tau, S0, K){</span>
-<span id="cb3-2">  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># M: Number of Monte Carlo simulations</span></span>
-<span id="cb3-3">  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># N: Number of time steps</span></span>
-<span id="cb3-4">  </span>
-<span id="cb3-5">  <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">123</span>)</span>
-<span id="cb3-6">  dt <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> tau <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span> N  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Time step</span></span>
-<span id="cb3-7"></span>
-<span id="cb3-8">  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Store final stock prices</span></span>
-<span id="cb3-9">  ST <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">numeric</span>(M)</span>
-<span id="cb3-10">  </span>
-<span id="cb3-11">  <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span>M){</span>
-<span id="cb3-12">    S <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">numeric</span>(N<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>)</span>
-<span id="cb3-13">    v <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">numeric</span>(N<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>)</span>
-<span id="cb3-14">    </span>
-<span id="cb3-15">    S[<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> S0</span>
-<span id="cb3-16">    v[<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> v0</span>
-<span id="cb3-17">    </span>
-<span id="cb3-18">    <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">for</span> (t <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span>N){</span>
-<span id="cb3-19">      <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Generate correlated Brownian motions</span></span>
-<span id="cb3-20">      W1 <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">rnorm</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>)</span>
-<span id="cb3-21">      W2 <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> rho <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> W1 <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sqrt</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span> <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span> rho<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">^</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">rnorm</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>)</span>
-<span id="cb3-22">      </span>
-<span id="cb3-23">      <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Euler discretization of variance process (ensure non-negativity)</span></span>
-<span id="cb3-24">      v[t<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">abs</span>(v[t] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span> lambda <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> (vbar <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span> v[t]) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> dt <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span> eta <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sqrt</span>(v[t] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> dt) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> W1)</span>
-<span id="cb3-25">      </span>
-<span id="cb3-26">      <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Euler discretization of the stock price process (log-normal form)</span></span>
-<span id="cb3-27">      S[t<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> S[t] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">exp</span>((r <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.5</span> <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> v[t]) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> dt <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sqrt</span>(v[t] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> dt) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> W2)</span>
-<span id="cb3-28">    }</span>
-<span id="cb3-29">    </span>
-<span id="cb3-30">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Store final stock price</span></span>
-<span id="cb3-31">    ST[i] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> S[N<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>]</span>
-<span id="cb3-32">  }</span>
-<span id="cb3-33"></span>
-<span id="cb3-34">  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Compute Call option price using Monte Carlo method</span></span>
-<span id="cb3-35">  Call <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">exp</span>(<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span>r <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> tau) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">mean</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">pmax</span>(ST <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span> K, <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0</span>), <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">na.rm=</span><span class="cn" style="color: #8f5902;
-background-color: null;
-font-style: inherit;">TRUE</span>)</span>
-<span id="cb3-36">  </span>
-<span id="cb3-37">  <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">return</span>(Call)</span>
-<span id="cb3-38">}</span>
-<span id="cb3-39"></span>
-<span id="cb3-40">M <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1000</span></span>
-<span id="cb3-41">N <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">100</span></span>
-<span id="cb3-42">Call_Heston <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">HestonCallMC</span>(M,N, kappa, beta, sigma, rho, v0, r, tau, S0, K)</span>
-<span id="cb3-43"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">cat</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Le prix du Call est de "</span>, Call_Heston)</span></code></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Le prix du Call est de  9.797915</code></pre>
-</div>
-</div>
-</section>
-</section>
-<section id="calibration-du-modèle-dheston-avec-les-prix-doptions" class="level1">
-<h1>Calibration du modèle d’Heston avec les prix d’options</h1>
-<p>On souhaite désormais calibrer la volatilité sous le modèle d’Heston à partir de prix d’options. Pour cela, nous considérons la version discrétisée par un schéma d’Euler (modifié) de (1). Plus précisément, soit :</p>
-<p><img src="https://latex.codecogs.com/png.latex?%0A%5Cbegin%7Bcases%7D%0Ay_t%20=%20C(t,%20%5Ctheta,%20v_t,%20S_t,%20K,%20%5Ctau)%20+%20%5Csigma_%5Cvarepsilon%20%5Cvarepsilon_t%20%5C%5C%5B10pt%5D%0AS_t%20=%20S_%7Bt-1%7D%20%5Cleft(1%20+%20r%20%5CDelta%20+%20%5Csqrt%7B%5CDelta%20v_t%7D%20Z_t%5E1%20%5Cright)%20%5C%5C%5B10pt%5D%0Av_t%20=%20%5Cleft%7C%20v_%7Bt-1%7D%20+%20%5Clambda%20%5CDelta%20(%5Cbar%7Bv%7D%20-%20v_%7Bt-1%7D)%20+%20%5Ceta%20%5Csqrt%7Bv_%7Bt-1%7D%7D%20%5CDelta%20Z_t%5E2%20%5Cright%7C%20%5C%5C%5B10pt%5D%0A%5Ctext%7BCov%7D(Z_t%5E1,%20Z_t%5E2)%20=%20%5Crho%0A%5Cend%7Bcases%7D%0A"></p>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Importation des données</span></span>
-<span id="cb5-2"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">rm</span>(<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">list=</span><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">ls</span>())</span>
-<span id="cb5-3">y <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">read.csv</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"data/dataP_B.csv"</span>)</span>
-<span id="cb5-4">S <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">read.csv</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"data/dataS.csv"</span>)</span>
-<span id="cb5-5">v <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">read.csv</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"data/dataV.csv"</span>)</span></code></pre></div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">plot</span>(y<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">$</span>HestonPB, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">type=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"l"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">col=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"blue"</span>,  <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">main=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Prix des Calls"</span>)</span></code></pre></div>
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="https://cheryl-kdio.github.io/posts/finance/model-calibration/heston_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"></p>
-</figure>
-</div>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">plot</span>(S<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">$</span>Sous_jacent, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">type=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"l"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">col=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"red"</span>,<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">main=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Prix du sous-jacent"</span>)</span></code></pre></div>
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="https://cheryl-kdio.github.io/posts/finance/model-calibration/heston_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
-</figure>
-</div>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">plot</span>(v<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">$</span>Var, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">type=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"l"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">col=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"green"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">main=</span><span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Volatilité obs."</span>)</span></code></pre></div>
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="https://cheryl-kdio.github.io/posts/finance/model-calibration/heston_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" width="672"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>Prenons <img src="https://latex.codecogs.com/png.latex?%5Ctheta%20=%20(%5Ckappa%20=%204,%20%5Csigma%20=%200.4,%20%5Cbeta%20=%200.03,%20%5Crho%20=%20-0.5)">, <img src="https://latex.codecogs.com/png.latex?%5Csigma_%5Cvarepsilon%20=%200.1">, <img src="https://latex.codecogs.com/png.latex?%5Ctau=1"> et <img src="https://latex.codecogs.com/png.latex?K=100">. Pour estimer la volatilité, nous allons utiliser un filtre particulaire bootstrap. Il est défini comme suit :</p>
-<div class="quarto-figure quarto-figure-center">
-<figure class="figure">
-<p><img src="https://cheryl-kdio.github.io/posts/finance/model-calibration/data/bootstrap_filter.png" class="img-fluid figure-img"></p>
-<figcaption>Filtre bootstrap particulaire</figcaption>
-</figure>
-</div>
-<p>La loi stationnaire de <img src="https://latex.codecogs.com/png.latex?v_t"> est une loi gamma de paramètres <img src="https://latex.codecogs.com/png.latex?%5Calpha_1%20=%20%5Cfrac%7B2%20%5Ckappa%20%5Cbeta%7D%7B%5Csigma%5E2%7D"> et <img src="https://latex.codecogs.com/png.latex?%5Calpha_2%20=%20%5Cfrac%7B%5Csigma%5E2%7D%7B2%20%5Ckappa%7D">.</p>
-<p>De plus, la densité de transition de <img src="https://latex.codecogs.com/png.latex?v_t%20%7C%20v_%7Bt-1%7D"> est une loi normale de moyenne <img src="https://latex.codecogs.com/png.latex?v_%7Bt-1%7D%20+%20%5Ckappa%20(%5Cbeta%20-%20v_%7Bt-1%7D)%20%5Ctau"> et de variance <img src="https://latex.codecogs.com/png.latex?%5Csigma%20%5Csqrt%7Bv_%7Bt-1%7D%20%5Ctau%7D">. En effet, nous utilisons le schéma d’Euler pour simuler <img src="https://latex.codecogs.com/png.latex?v_t">.</p>
-<p>En ce qui concerne la loi de <img src="https://latex.codecogs.com/png.latex?y_t%20%7C%20v_t">, on suppose que <img src="https://latex.codecogs.com/png.latex?y_t"> suit une loi normale de moyenne <img src="https://latex.codecogs.com/png.latex?C(t,%20%5Ctheta,%20v_t,%20S_t,%20K,%20%5Ctau)"> et de variance <img src="https://latex.codecogs.com/png.latex?%5Csigma_%5Cvarepsilon%5E2">.</p>
-<p>Ainsi, nous initialisons les particules <img src="https://latex.codecogs.com/png.latex?v_0"> selon la loi stationnaire de <img src="https://latex.codecogs.com/png.latex?v_t"> et nous utilisons le schéma d’Euler pour simuler <img src="https://latex.codecogs.com/png.latex?v_t"> et <img src="https://latex.codecogs.com/png.latex?S_t">. Ensuite, nous calculons les poids des particules en utilisant la vraisemblance de l’observation <img src="https://latex.codecogs.com/png.latex?y_t"> et nous rééchantillonnons les particules selon leurs poids. Enfin, nous estimons la volatilité <img src="https://latex.codecogs.com/png.latex?v_t"> à l’instant <img src="https://latex.codecogs.com/png.latex?t"> en utilisant les particules rééchantillonnées.</p>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Definition des variables</span></span>
-<span id="cb9-2">y <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> y<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">$</span>HestonPB</span>
-<span id="cb9-3">S <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> S<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">$</span>Sous_jacent</span>
-<span id="cb9-4">v<span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> v<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">$</span>Var</span></code></pre></div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">123</span>)  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Pour rendre les simulations reproductibles</span></span>
-<span id="cb10-2"></span>
-<span id="cb10-3"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Définition des paramètres theta</span></span>
-<span id="cb10-4">kappa <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">4</span></span>
-<span id="cb10-5">sigma <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.4</span></span>
-<span id="cb10-6">beta <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.03</span></span>
-<span id="cb10-7">rho <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span><span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.5</span></span>
-<span id="cb10-8">sigma_epsilon <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.1</span></span>
-<span id="cb10-9">tau <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span></span>
-<span id="cb10-10">K <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">100</span></span>
-<span id="cb10-11">r <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">0.05</span></span>
-<span id="cb10-12"></span>
-<span id="cb10-13"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Import Heston_Call_Function.R</span></span>
-<span id="cb10-14"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">source</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"data/Heston_Call_Function.R"</span>)</span>
-<span id="cb10-15"></span>
-<span id="cb10-16"></span>
-<span id="cb10-17"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Paramètres loi stationnaire de v</span></span>
-<span id="cb10-18">alpha1 <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> (<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span>kappa<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span>beta)<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span>(sigma<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">^</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>)</span>
-<span id="cb10-19">alpha2 <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> (sigma<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">^</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span>)<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">2</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span>kappa)</span>
-<span id="cb10-20"></span>
-<span id="cb10-21"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Initialisation des paramètres</span></span>
-<span id="cb10-22">n <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">length</span>(y)  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Nombre d'observations</span></span>
-<span id="cb10-23">M <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1000</span>      <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Nombre de particules</span></span>
-<span id="cb10-24"></span>
-<span id="cb10-25"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Initialisation des matrices et vecteurs</span></span>
-<span id="cb10-26">v_hat <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">numeric</span>(n)                   <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Estimation de x</span></span>
-<span id="cb10-27">v_particle <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">matrix</span>(<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">nrow =</span> n, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">ncol =</span> M)  <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Particules</span></span>
-<span id="cb10-28">w <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">matrix</span>(<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">nrow =</span> n, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">ncol =</span> M)        <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Poids des particules</span></span>
-<span id="cb10-29">w_normalized <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">matrix</span>(<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">nrow =</span> n, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">ncol =</span> M) <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Poids normalisés</span></span>
-<span id="cb10-30"></span>
-<span id="cb10-31"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Filtre particulaire bootstrap</span></span>
-<span id="cb10-32"><span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">for</span> (t <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span>n) {</span>
-<span id="cb10-33">  <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">if</span> (t <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">==</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>) {</span>
-<span id="cb10-34">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Initialisation des particules à t = 0</span></span>
-<span id="cb10-35">    v_particle[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">rgamma</span>(M, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">shape =</span> alpha1, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">rate =</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span>alpha2)</span>
-<span id="cb10-36">    </span>
-<span id="cb10-37">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Poids initiaux (basés sur la distribution de l'état initial)</span></span>
-<span id="cb10-38">    w[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">dgamma</span>(v_particle[t, ], <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">shape =</span> alpha1, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">rate =</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span>alpha2)</span>
-<span id="cb10-39">    </span>
-<span id="cb10-40">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Normalisation des poids</span></span>
-<span id="cb10-41">    w_normalized[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> w[t, ] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sum</span>(w[t, ])</span>
-<span id="cb10-42">    </span>
-<span id="cb10-43">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Estimation initiale</span></span>
-<span id="cb10-44">    v_hat[t] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sum</span>(w_normalized[t, ] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> v_particle[t, ])</span>
-<span id="cb10-45">  } <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">else</span> {</span>
-<span id="cb10-46">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#  Étape de prédiction (échantillonnage de nouvelles particules)</span></span>
-<span id="cb10-47">    v_particle[t,] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">abs</span>(<span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">rnorm</span>(M, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">mean =</span> v_particle[t<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">-1</span>, ] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">+</span> kappa <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> (beta <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span> v_particle[t<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">-1</span>, ]) <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> tau, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">sd =</span> sigma <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sqrt</span>(v_particle[t<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">-1</span>, ] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> tau)))</span>
-<span id="cb10-48">    </span>
-<span id="cb10-49">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#  Calcul du prix du Call pour chaque particule</span></span>
-<span id="cb10-50">    C <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">numeric</span>(M)</span>
-<span id="cb10-51">    <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
-background-color: null;
-font-weight: bold;
-font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span>M) {</span>
-<span id="cb10-52">      C[i] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">HestonCallClosedForm</span>(<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">lambda =</span> kappa, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">vbar =</span> beta, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">eta =</span> sigma, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">rho =</span> rho, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">v0 =</span> v_particle[t,i], <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">r =</span> r, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">tau =</span> tau, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">S0 =</span> S[t], <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">K =</span> K)</span>
-<span id="cb10-53">    }</span>
-<span id="cb10-54">    </span>
-<span id="cb10-55">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#  Mise à jour des poids avec la vraisemblance de l'observation</span></span>
-<span id="cb10-56">    w[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">dnorm</span>(y[t], <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">mean =</span> C , <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">sd =</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sqrt</span>(sigma_epsilon))</span>
-<span id="cb10-57">    </span>
-<span id="cb10-58">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#  Normalisation des poids</span></span>
-<span id="cb10-59">    w_normalized[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> w[t, ] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sum</span>(w[t, ])</span>
-<span id="cb10-60">    </span>
-<span id="cb10-61">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#  Rééchantillonnage des particules selon leurs poids</span></span>
-<span id="cb10-62">    index <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sample</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">:</span>M, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">size =</span> M, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">prob =</span> w_normalized[t, ], <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">replace =</span> <span class="cn" style="color: #8f5902;
-background-color: null;
-font-style: inherit;">TRUE</span>)</span>
-<span id="cb10-63">    v_particle[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> v_particle[t, index]</span>
-<span id="cb10-64">    </span>
-<span id="cb10-65">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Réinitialisation des poids après rééchantillonnage (uniforme)</span></span>
-<span id="cb10-66">    w_normalized[t, ] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span> <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">/</span> M</span>
-<span id="cb10-67">    </span>
-<span id="cb10-68">    <span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">#  Estimation de x à l'instant t (pondérée)</span></span>
-<span id="cb10-69">    v_hat[t] <span class="ot" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">sum</span>(w_normalized[t, ] <span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">*</span> v_particle[t, ])</span>
-<span id="cb10-70">  }</span>
-<span id="cb10-71">}</span></code></pre></div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">plot</span>(v, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"l"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">col =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"black"</span>,  <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">main =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Estimation de la volatilité avec un filtre bootstrap"</span>,<span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">xlab =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Temps"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">ylab =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Volatilité"</span>)</span>
-<span id="cb11-2"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">lines</span>(v_hat, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"l"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">col =</span> <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"red"</span>)</span>
-<span id="cb11-3"></span>
-<span id="cb11-4"><span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">legend</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"topright"</span>, <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">legend =</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Vol. obs."</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"Vol. est."</span>), <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">col =</span> <span class="fu" style="color: #4758AB;
-background-color: null;
-font-style: inherit;">c</span>(<span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"black"</span>, <span class="st" style="color: #20794D;
-background-color: null;
-font-style: inherit;">"red"</span>), <span class="at" style="color: #657422;
-background-color: null;
-font-style: inherit;">lty =</span> <span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
-<div class="cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="https://cheryl-kdio.github.io/posts/finance/model-calibration/heston_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
-</figure>
-</div>
-</div>
-</div>
-
-
-</section>
-
- ]]></description>
-  <category>paper</category>
-  <category>proc-sto</category>
-  <category>ensai-gdr</category>
-  <category>model-calibration</category>
-  <guid>https://cheryl-kdio.github.io/posts/finance/model-calibration/heston.html</guid>
-  <pubDate>Wed, 05 Feb 2025 23:00:00 GMT</pubDate>
 </item>
 </channel>
 </rss>

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Cheryl Kouadio">
-<meta name="dcterms.date" content="2026-11-15">
+<meta name="dcterms.date" content="2026-12-05">
 <meta name="description" content="Cheryl Kouadio is a graduate student in stochastic modeling and quantitative finance at Université Paris Cité. Her academic interests focus on probability theory, stochastic processes, data analysis, and financial risk modeling. She studies how rigorous statistical and mathematical methods can be applied to quantify uncertainty and support decision-making in finance and risk management.">
 
 <title>Basics of Derivative Pricing – Cheryl Kouadio</title>
@@ -106,11 +106,11 @@ window.Quarto = {
 
 <link rel="stylesheet" href="../../../styles.css">
 <meta property="og:title" content="Basics of Derivative Pricing – Cheryl Kouadio">
-<meta property="og:description" content="Financial Derivatives">
+<meta property="og:description" content="One price for an uncertain future">
 <meta property="og:image" content="https://cheryl-kdio.github.io/posts/finance/derivatives/files/profile/kouadio_profile.jpg">
 <meta property="og:site_name" content="Cheryl Kouadio">
 <meta name="twitter:title" content="Basics of Derivative Pricing – Cheryl Kouadio">
-<meta name="twitter:description" content="Financial Derivatives">
+<meta name="twitter:description" content="One price for an uncertain future">
 <meta name="twitter:image" content="https://cheryl-kdio.github.io/posts/finance/derivatives/files/profile/kouadio_profile.jpg">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -122,6 +122,9 @@ window.Quarto = {
     <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
+    <a href="../../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../../files/images/koala-statisticien.svg" alt="Koala statistician illustration" class="navbar-logo">
+    </a>
     <a class="navbar-brand" href="../../../index.html">
     <span class="navbar-title">Cheryl Kouadio</span>
     </a>
@@ -240,6 +243,12 @@ window.Quarto = {
  <span class="menu-text">Finite difference Methods for European Options</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../posts/finance/derivatives/numerical-methods/monte-carlo.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Monte Carlo: from a show of hands to option pricing</span></a>
+  </div>
+</li>
       </ul>
   </li>
       </ul>
@@ -256,14 +265,22 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#what-is-a-derivative" id="toc-what-is-a-derivative" class="nav-link active" data-scroll-target="#what-is-a-derivative">What is a derivative?</a></li>
-  <li><a href="#derivative-pricing" id="toc-derivative-pricing" class="nav-link" data-scroll-target="#derivative-pricing">Derivative pricing</a>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#what-is-a-derivative" id="toc-what-is-a-derivative" class="nav-link" data-scroll-target="#what-is-a-derivative">1. What is a derivative?</a></li>
+  <li><a href="#the-discount-factor-one-euro-today-is-not-one-euro-tomorrow" id="toc-the-discount-factor-one-euro-today-is-not-one-euro-tomorrow" class="nav-link" data-scroll-target="#the-discount-factor-one-euro-today-is-not-one-euro-tomorrow">2. The discount factor: one euro today is not one euro tomorrow</a></li>
+  <li><a href="#the-no-arbitrage-principle" id="toc-the-no-arbitrage-principle" class="nav-link" data-scroll-target="#the-no-arbitrage-principle">3. The no-arbitrage principle</a>
   <ul class="collapse">
-  <li><a href="#the-discount-factor" id="toc-the-discount-factor" class="nav-link" data-scroll-target="#the-discount-factor">1. The discount factor</a></li>
-  <li><a href="#the-no-arbitrage-principle" id="toc-the-no-arbitrage-principle" class="nav-link" data-scroll-target="#the-no-arbitrage-principle">2. The no-arbitrage principle</a></li>
-  <li><a href="#the-risk-neutral-measure" id="toc-the-risk-neutral-measure" class="nav-link" data-scroll-target="#the-risk-neutral-measure">3. The risk-neutral measure</a></li>
-  <li><a href="#the-pricing-formula" id="toc-the-pricing-formula" class="nav-link" data-scroll-target="#the-pricing-formula">The pricing formula</a></li>
+  <li><a href="#an-arbitrage-is-a-free-lottery-ticket" id="toc-an-arbitrage-is-a-free-lottery-ticket" class="nav-link" data-scroll-target="#an-arbitrage-is-a-free-lottery-ticket">3.1 An arbitrage is a free lottery ticket</a></li>
+  <li><a href="#same-future-cash-flows-same-price-today" id="toc-same-future-cash-flows-same-price-today" class="nav-link" data-scroll-target="#same-future-cash-flows-same-price-today">3.2 Same future cash flows, same price today</a></li>
+  <li><a href="#replicating-a-call-option" id="toc-replicating-a-call-option" class="nav-link" data-scroll-target="#replicating-a-call-option">3.3 Replicating a call option</a></li>
   </ul></li>
+  <li><a href="#the-risk-neutral-measure" id="toc-the-risk-neutral-measure" class="nav-link" data-scroll-target="#the-risk-neutral-measure">4. The risk-neutral measure</a>
+  <ul class="collapse">
+  <li><a href="#a-probability-appears-anyway" id="toc-a-probability-appears-anyway" class="nav-link" data-scroll-target="#a-probability-appears-anyway">4.1 A probability appears anyway</a></li>
+  <li><a href="#what-risk-neutral-means-and-what-it-does-not-mean" id="toc-what-risk-neutral-means-and-what-it-does-not-mean" class="nav-link" data-scroll-target="#what-risk-neutral-means-and-what-it-does-not-mean">4.2 What “risk-neutral” means, and what it does not mean</a></li>
+  <li><a href="#the-pricing-formula" id="toc-the-pricing-formula" class="nav-link" data-scroll-target="#the-pricing-formula">4.3 The pricing formula</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
   </ul>
 </nav>
     </div>
@@ -273,7 +290,7 @@ window.Quarto = {
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../../posts/finance/derivatives/financial-markets-overview.html">Derivatives</a></li><li class="breadcrumb-item"><a href="../../../posts/finance/derivatives/pricing-basics.html">Basics of Derivative Pricing</a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title">Basics of Derivative Pricing</h1>
-<p class="subtitle lead">Financial Derivatives</p>
+<p class="subtitle lead">One price for an uncertain future</p>
   <div class="quarto-categories">
     <div class="quarto-category">derivatives</div>
     <div class="quarto-category">pricing</div>
@@ -297,7 +314,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 15, 2026</p>
+      <p class="date">December 5, 2026</p>
     </div>
   </div>
   
@@ -309,65 +326,245 @@ window.Quarto = {
 </header>
 
 
-<p>In quantitative finance, one is a must know. It is about how to price the derivatives. Even though we can get an idea of the price of a derivative by looking at the market, it is important to understand how to price them. Furthermore, knowing the meaning behind it is important to understand how the market works. In this article, we will introduce the basics of derivative pricing. We will start by defining what a derivative is, then we will introduce the concept of no-arbitrage and finally we will introduce the concept of risk-neutral pricing.</p>
-<section id="what-is-a-derivative" class="level1">
-<h1>What is a derivative?</h1>
-<p>A derivative is a financial instrument whose value depends on the value of another asset, which is called the underlying asset. The underlying asset can be a stock, a bond, a commodity, an index, or even another derivative. The most common types of derivatives are options and futures.</p>
-<p>The dependance on the underlying asset is determined by the so-called payoff function <span class="math inline">\(\varepsilon_T\)</span>. It also gives the profit or loss of the derivative at maturity <span class="math inline">\(T\)</span>. For example, the payoff function of a call option is given by: <span class="math display">\[
-\varepsilon_T = \max(S_T - K, 0)
-\]</span></p>
-<p>where <span class="math inline">\(S_T\)</span> is the price of the underlying asset at time <span class="math inline">\(T\)</span>, <span class="math inline">\(K\)</span> is the strike price of the option, and <span class="math inline">\(\varepsilon_T\)</span> is the payoff of the option at time <span class="math inline">\(T\)</span>.</p>
-<p>In other words, the payoff of a call option is the difference between the price of the underlying asset and the strike price, if the price of the underlying asset is greater than the strike price, and zero otherwise.</p>
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
+<p>Every day, banks sell contracts whose value depends on the future price of a stock, a currency or a barrel of oil. A client buys the right to purchase a share at 100 euros in one year. The bank must quote a price for this right today.</p>
+<p>These contracts are <strong>derivatives</strong>. Their payoff depends on a price we do not know yet. A natural idea is to average the possible payoffs, weighted by their probabilities. This idea raises a problem: whose probabilities? A pessimist and an optimist disagree on the chances that the stock rises. Yet the market quotes one price, and both of them trade at it.</p>
+<p>This leads to our question: <strong>how can we assign a single price to a contract whose payoff depends on an uncertain future, without agreeing on the probabilities of that future?</strong></p>
+<p>We answer in four steps. First, we define a derivative and its payoff. Second, we bring future cash flows back to today with the discount factor. Third, we introduce the no-arbitrage principle and use it to replicate an option in a simple market. Fourth, we extract from this example the risk-neutral measure and the general pricing formula.</p>
 </section>
-<section id="derivative-pricing" class="level1">
-<h1>Derivative pricing</h1>
-<p>To derive the price of a derivative, we need to understand three concepts (by order): the discount factor, the no-arbitrage principle, and the risk-neutral pricing.</p>
-<section id="the-discount-factor" class="level2">
-<h2 class="anchored" data-anchor-id="the-discount-factor">1. The discount factor</h2>
-<p>Since derivatives are all about promises to pay in the future, it is important to know how to value them in the present. This is where the discount factor comes into play.</p>
-<p>The discount factor is a way to determine the present value of a future cash flow. It is based on the idea that a given currency unit today, let’s say euro, is not worth the same in the future. To know how this varies, we often talk of the interest rate ( for example, the one you are subjected where you have a bank account and want to spare some money in the liquid account). Moreover, it is important to know the period of time for which it is applied. Let’s say that the yearly interest rate is <span class="math inline">\(r\)</span>. The value of 1 euro in one year is <span class="math inline">\(\left(1+r \times Period(T-t) \right)\)</span> where Period(T-t) is the number of years between the time <span class="math inline">\(t\)</span> and the time <span class="math inline">\(T\)</span>. For example, if we want to know the value of 1 euro in 6 months, then Period(T-t) = 0.5.</p>
-<p>Hence, the discount factor is given by the valeur of 1 euro we might receive in the future in the present. It is given by: <span class="math display">\[
-\beta(t,T) = \frac{1}{\left( 1+r \times Period(T-t) \right)}.
+<section id="what-is-a-derivative" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-a-derivative">1. What is a derivative?</h2>
+<p>A derivative is a contract whose value depends on the price of another asset, the <strong>underlying</strong>. The underlying can be a stock, a bond, a commodity, an index or another derivative. Options and futures are the most common derivatives.</p>
+<p>The contract ends at a date <span class="math inline">\(T\)</span>, the <strong>maturity</strong>. At that date, it pays an amount <span class="math inline">\(\varepsilon_T\)</span>, the <strong>payoff</strong>, which depends on the price <span class="math inline">\(S_T\)</span> of the underlying. A call option gives its holder the right to buy the underlying at a fixed price <span class="math inline">\(K\)</span>, the <strong>strike</strong>. Its payoff equals</p>
+<p><span class="math display">\[
+\varepsilon_T = \max(S_T - K, \, 0).
 \]</span></p>
-<p>Since the interest rate is often small, we can use the approximation <span class="math inline">\(\beta(t,T) \approx e^{-r \times Period(T-t)}\)</span>.</p>
+<p>If the stock ends at 120 and the strike equals 100, the holder buys at 100 a share worth 120: the payoff equals 20. If the stock ends at 90, the holder does not exercise: the payoff equals 0.</p>
+<p>The payoff is not the profit. The holder paid a price, the <strong>premium</strong>, to buy the option. The profit equals the payoff minus this premium. This premium is the number we want to compute.</p>
+</section>
+<section id="the-discount-factor-one-euro-today-is-not-one-euro-tomorrow" class="level2">
+<h2 class="anchored" data-anchor-id="the-discount-factor-one-euro-today-is-not-one-euro-tomorrow">2. The discount factor: one euro today is not one euro tomorrow</h2>
+<p>A derivative promises cash in the future. To price it today, we need the value today of a euro received later.</p>
+<p>A bank account answers this question. We deposit 1 euro at a yearly interest rate <span class="math inline">\(r\)</span>. We write <span class="math inline">\(\tau = T - t\)</span> for the time, in years, between today <span class="math inline">\(t\)</span> and the maturity <span class="math inline">\(T\)</span>. With simple interest, the account holds <span class="math inline">\(1 + r\tau\)</span> euros at <span class="math inline">\(T\)</span>. Conversely, a euro received at <span class="math inline">\(T\)</span> is worth today</p>
+<p><span class="math display">\[
+\beta(t, T) = \frac{1}{1 + r\tau}.
+\]</span></p>
+<p>We call <span class="math inline">\(\beta(t,T)\)</span> the <strong>discount factor</strong>.</p>
+<p>Banks often pay interest several times a year. If the account pays interest <span class="math inline">\(n\)</span> times a year, the discount factor becomes <span class="math inline">\((1 + r\tau/n)^{-n}\)</span>. When <span class="math inline">\(n\)</span> grows, this quantity converges to</p>
+<p><span class="math display">\[
+\beta(t, T) = e^{-r\tau}.
+\]</span></p>
+<p>This is the <strong>continuous compounding</strong> convention. We use it from now on, because it simplifies the calculations. The two conventions give close values when <span class="math inline">\(r\tau\)</span> is small: for <span class="math inline">\(r = 3\ \%\)</span> and <span class="math inline">\(\tau = 1\)</span> year, <span class="math inline">\(1/1.03 = 0.9709\)</span> and <span class="math inline">\(e^{-0.03} = 0.9704\)</span>.</p>
+<p><span class="small"><em>For the curious: we assume here a constant interest rate. Models with random interest rates replace <span class="math inline">\(\beta(t,T)\)</span> by a random discount factor, and the rest of the reasoning stays the same.</em></span></p>
 </section>
 <section id="the-no-arbitrage-principle" class="level2">
-<h2 class="anchored" data-anchor-id="the-no-arbitrage-principle">2. The no-arbitrage principle</h2>
-<p>By definition, an arbitrage opportunity is a situation where one can make a profit without taking any risk. In other words, it is a situation where one can make money without investing any money.</p>
-<p>In order to ensure consistency in the market about the price of derivatives, we need to ensure that there are no arbitrage opportunities. Moreover, we want the price of a derivative to be essentially determined by the price of the underlying asset. This is where the no-arbitrage principle comes into play. By absence of arbitrage, we mean that if two portfolios from different market places have the same underlying and the same future cash flows, it should have the same price.</p>
-<p>In case of an arbitrage opportunity, one can make a profit without taking any risk. Hence, there would be a demand for the cheaper portfolio and a supply for the more expensive one. This would lead to a change in the price of the two portfolios until they have the same price, meaning there is another factor, other than the underlying price, that is not taken into account in the pricing of the two portfolios.</p>
+<h2 class="anchored" data-anchor-id="the-no-arbitrage-principle">3. The no-arbitrage principle</h2>
+<section id="an-arbitrage-is-a-free-lottery-ticket" class="level3">
+<h3 class="anchored" data-anchor-id="an-arbitrage-is-a-free-lottery-ticket">3.1 An arbitrage is a free lottery ticket</h3>
+<p>An <strong>arbitrage</strong> is a portfolio that costs nothing today, never loses money, and sometimes earns money. If <span class="math inline">\(V_t\)</span> denotes the value of the portfolio at time <span class="math inline">\(t\)</span>, an arbitrage satisfies</p>
+<p><span class="math display">\[
+V_0 = 0, \qquad V_T \geq 0, \qquad \mathbb{P}(V_T &gt; 0) &gt; 0.
+\]</span></p>
+<p>A bank deposit is not an arbitrage: it costs 1 euro today. An arbitrage costs nothing and offers a chance of gain without any chance of loss.</p>
+<p>In a liquid market, such opportunities do not last. Traders who spot one buy the cheap asset and sell the expensive one. Their trades move the prices and close the gap. We therefore assume that the market admits <strong>no arbitrage</strong>.</p>
+</section>
+<section id="same-future-cash-flows-same-price-today" class="level3">
+<h3 class="anchored" data-anchor-id="same-future-cash-flows-same-price-today">3.2 Same future cash flows, same price today</h3>
+<p>A first consequence follows. Take two portfolios A and B that pay the same amount at <span class="math inline">\(T\)</span> in every possible state of the world. Then A and B have the same price today.</p>
+<p>Suppose A costs less than B. We buy A and sell B. We pocket the difference today. At <span class="math inline">\(T\)</span>, the payoff of A covers exactly what we owe on B. This strategy is an arbitrage, so the assumption excludes it.</p>
+</section>
+<section id="replicating-a-call-option" class="level3">
+<h3 class="anchored" data-anchor-id="replicating-a-call-option">3.3 Replicating a call option</h3>
+<p>The law of one price gives us a method. If we build a portfolio of stock and cash that pays exactly the payoff of the option, the option must cost what this portfolio costs. We call this portfolio a <strong>replicating portfolio</strong>.</p>
+<p>Let’s apply this method in the simplest market. The stock is worth <span class="math inline">\(S_0 = 100\)</span> today. In one year, it can take two values only: 120 if it rises, 90 if it falls. To keep the arithmetic simple, we set the interest rate to <span class="math inline">\(r = 0\)</span>. We want to price a call with strike <span class="math inline">\(K = 100\)</span>.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">State at <span class="math inline">\(T\)</span></th>
+<th style="text-align: center;">Stock price <span class="math inline">\(S_T\)</span></th>
+<th style="text-align: center;">Call payoff <span class="math inline">\(\varepsilon_T\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Up</td>
+<td style="text-align: center;">120</td>
+<td style="text-align: center;">20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Down</td>
+<td style="text-align: center;">90</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+<p>We build a portfolio with <span class="math inline">\(\Delta\)</span> shares and <span class="math inline">\(b\)</span> euros in the bank account. We want this portfolio to pay 20 in the up state and 0 in the down state:</p>
+<p><span class="math display">\[
+\begin{cases}
+120\,\Delta + b = 20, \\
+90\,\Delta + b = 0.
+\end{cases}
+\]</span></p>
+<p>We subtract the second equation from the first: <span class="math inline">\(30\,\Delta = 20\)</span>, so <span class="math inline">\(\Delta = 2/3\)</span>. We then get <span class="math inline">\(b = -60\)</span>: we borrow 60 euros. Today, this portfolio costs</p>
+<p><span class="math display">\[
+\frac{2}{3} \times 100 - 60 \approx 6.67.
+\]</span></p>
+<p>The portfolio pays the same as the call in both states. By the law of one price, the call is worth <strong>6.67 euros</strong>.</p>
+<p>Notice what we did not use: the probability that the stock rises. Whether this probability equals 10 % or 90 %, the replicating portfolio stays the same, and so does the price. The pessimist and the optimist agree on 6.67 euros, because both can replicate the option at that cost.</p>
+</section>
 </section>
 <section id="the-risk-neutral-measure" class="level2">
-<h2 class="anchored" data-anchor-id="the-risk-neutral-measure">3. The risk-neutral measure</h2>
-<p>It is common to price derivatives by assuming that all investors are risk-neutral, meaning the investors are indifferent to the risk of their investments.</p>
-<p>Hence, it is important to price derivatives under a risk-neutral measure under which the expected future discounted price of the traded asset, conditional on the information available today, equals its current discounted price : This is the so-called martingale property.</p>
-<p>Moreover, the existence of a risk-neutral probability measure implies the absence of arbitrage. In fact, if there was an arbitrage opportunity, then the expected future discounted price of the traded asset would not equal its current discounted price, which would contradict the martingale property.</p>
+<h2 class="anchored" data-anchor-id="the-risk-neutral-measure">4. The risk-neutral measure</h2>
+<section id="a-probability-appears-anyway" class="level3">
+<h3 class="anchored" data-anchor-id="a-probability-appears-anyway">4.1 A probability appears anyway</h3>
+<p>Let’s write the price of the call as a weighted average of its payoffs:</p>
+<p><span class="math display">\[
+6.67 = q \times 20 + (1 - q) \times 0.
+\]</span></p>
+<p>We find <span class="math inline">\(q = 1/3\)</span>. This number looks like a probability: it lies between 0 and 1. Let’s compute the average stock price at <span class="math inline">\(T\)</span> with these weights:</p>
+<p><span class="math display">\[
+\frac{1}{3} \times 120 + \frac{2}{3} \times 90 = 40 + 60 = 100 = S_0.
+\]</span></p>
+<p>Under the weights <span class="math inline">\(q\)</span> and <span class="math inline">\(1 - q\)</span>, the stock earns on average exactly the interest rate, here zero. A risky asset that earns on average the risk-free rate: this is what an investor indifferent to risk would require. We call <span class="math inline">\(q\)</span> the <strong>risk-neutral probability</strong>.</p>
+<p>In general, if the stock moves from <span class="math inline">\(S_0\)</span> to <span class="math inline">\(u S_0\)</span> or <span class="math inline">\(d S_0\)</span>, and the bank pays a rate <span class="math inline">\(r\)</span> over the period, the same calculation gives</p>
+<p><span class="math display">\[
+q = \frac{(1 + r) - d}{u - d}.
+\]</span></p>
+<p>With <span class="math inline">\(u = 1.2\)</span>, <span class="math inline">\(d = 0.9\)</span> and <span class="math inline">\(r = 0\)</span>, we find <span class="math inline">\(q = 0.1/0.3 = 1/3\)</span>. The number <span class="math inline">\(q\)</span> lies strictly between 0 and 1 if and only if <span class="math inline">\(d &lt; 1 + r &lt; u\)</span>. This condition is exactly the absence of arbitrage. If the stock always beats the bank (<span class="math inline">\(d \geq 1 + r\)</span>), we borrow and buy the stock: we never lose and sometimes win. If the bank always beats the stock (<span class="math inline">\(u \leq 1 + r\)</span>), we sell the stock short and deposit the money.</p>
 </section>
-<section id="the-pricing-formula" class="level2">
-<h2 class="anchored" data-anchor-id="the-pricing-formula">The pricing formula</h2>
-<p>Using the three concepts introduced above, we can derive the price of a derivative.</p>
-<p>Under the risk-neutral measure, let’s denote it <span class="math inline">\(\mathbb{Q}\)</span>, the price of a derivative is given by the expected value of its future discounted cash flows. In other words, the price of a derivative with payoff <span class="math inline">\(\varepsilon_T\)</span> is given by: <span class="math display">\[
+<section id="what-risk-neutral-means-and-what-it-does-not-mean" class="level3">
+<h3 class="anchored" data-anchor-id="what-risk-neutral-means-and-what-it-does-not-mean">4.2 What “risk-neutral” means, and what it does not mean</h3>
+<p>The name misleads. Risk-neutral pricing does <strong>not</strong> assume that investors are indifferent to risk. Real investors demand a premium to hold risky assets, and the real probability <span class="math inline">\(\mathbb{P}\)</span> reflects their beliefs. The measure <span class="math inline">\(\mathbb{Q}\)</span> is a computing device: it gives the prices that a world of risk-neutral investors <em>would</em> produce, and no-arbitrage forces real prices to match them.</p>
+<p><span class="math inline">\(\mathbb{Q}\)</span> shares one property with <span class="math inline">\(\mathbb{P}\)</span>: both measures agree on which events are impossible. We say that <span class="math inline">\(\mathbb{Q}\)</span> is <strong>equivalent</strong> to <span class="math inline">\(\mathbb{P}\)</span>. In our example, both measures give a positive probability to the up state and to the down state. They disagree only on the values of these probabilities.</p>
+<p>Under <span class="math inline">\(\mathbb{Q}\)</span>, the discounted price of every traded asset is a <strong>martingale</strong>: its expected future value, given the information available today, equals its value today. We write <span class="math inline">\(\mathcal{F}_t\)</span> for the information available at time <span class="math inline">\(t\)</span>:</p>
+<p><span class="math display">\[
+\mathbb{E}^{\mathbb{Q}}\left[ \beta(t,T)\, S_T \,\middle|\, \mathcal{F}_t \right] = S_t.
+\]</span></p>
+<p>A martingale describes a fair game: on average, we neither win nor lose. In our example, <span class="math inline">\(\mathbb{E}^{\mathbb{Q}}[S_T] = 100 = S_0\)</span>.</p>
+</section>
+<section id="the-pricing-formula" class="level3">
+<h3 class="anchored" data-anchor-id="the-pricing-formula">4.3 The pricing formula</h3>
+<p>The derivative is itself a traded asset. Its discounted price is therefore also a martingale under <span class="math inline">\(\mathbb{Q}\)</span>. At maturity, the derivative is worth its payoff <span class="math inline">\(\varepsilon_T\)</span>. The martingale property then gives its price <span class="math inline">\(\Pi_t\)</span> at any time <span class="math inline">\(t\)</span>:</p>
+<div class="theorem">
+<p class="theorem-title">
+Risk-neutral pricing formula
+</p>
+<p><span class="math display">\[
+\Pi_t = \mathbb{E}^{\mathbb{Q}}\left[ \beta(t,T)\, \varepsilon_T \,\middle|\, \mathcal{F}_t \right].
+\]</span></p>
+</div>
+<p>In our example, <span class="math inline">\(\Pi_0 = \frac{1}{3} \times 20 + \frac{2}{3} \times 0 \approx 6.67\)</span>. We recover the price of the replicating portfolio.</p>
+<p>Two theorems justify this formula in general markets.</p>
+<div class="theorem">
+<p class="theorem-title">
+Fundamental theorems of asset pricing
+</p>
+<ol type="1">
+<li>The market admits no arbitrage if and only if there exists a probability <span class="math inline">\(\mathbb{Q}\)</span>, equivalent to <span class="math inline">\(\mathbb{P}\)</span>, under which the discounted prices of all traded assets are martingales.</li>
+<li>Under no arbitrage, every payoff can be replicated (the market is <strong>complete</strong>) if and only if this probability <span class="math inline">\(\mathbb{Q}\)</span> is unique.</li>
+</ol>
+<p><span class="small"><em>For the curious: Harrison and Kreps (1979) and Harrison and Pliska (1981) proved these results; Dalang, Morton and Willinger (1990) completed the discrete-time case. The direction “<span class="math inline">\(\mathbb{Q}\)</span> exists <span class="math inline">\(\Rightarrow\)</span> no arbitrage” takes three lines. Under <span class="math inline">\(\mathbb{Q}\)</span>, the discounted value of a self-financing portfolio is a martingale. If <span class="math inline">\(V_0 = 0\)</span>, then <span class="math inline">\(\mathbb{E}^{\mathbb{Q}}[\beta(0,T) V_T] = 0\)</span>. Since <span class="math inline">\(V_T \geq 0\)</span>, we get <span class="math inline">\(V_T = 0\)</span> <span class="math inline">\(\mathbb{Q}\)</span>-almost surely, hence <span class="math inline">\(\mathbb{P}\)</span>-almost surely by equivalence: no arbitrage.</em></span></p>
+</div>
+<p>The first theorem gives the existence of <span class="math inline">\(\mathbb{Q}\)</span>. The second gives its uniqueness, and therefore the uniqueness of the price.</p>
+</section>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>We asked how to assign a single price to a contract whose payoff depends on an uncertain future, without agreeing on the probabilities of that future. Three ideas answer this question. The discount factor brings future cash flows back to today. The no-arbitrage principle forces two portfolios with the same payoffs to share the same price. Replication then builds, from the underlying and cash, a portfolio that pays exactly the payoff of the derivative. The price of the derivative equals the cost of this portfolio, and the real probabilities play no role. This price takes the form of a discounted expectation under the risk-neutral measure <span class="math inline">\(\mathbb{Q}\)</span>. In our binomial example, the call costs 6.67 euros, whatever the investors believe.</p>
+<p>The framework rests on assumptions that real markets only approximate:</p>
+<ul>
+<li><strong>Completeness.</strong> Real markets include jumps, random volatility and assets that nobody trades. Some payoffs cannot be replicated, several measures <span class="math inline">\(\mathbb{Q}\)</span> coexist, and no-arbitrage gives a range of prices instead of a single one.</li>
+<li><strong>Frictionless trading.</strong> We assumed no transaction costs, unlimited borrowing at the rate <span class="math inline">\(r\)</span> and free short selling.</li>
+<li><strong>Model risk.</strong> The price depends on the model of the underlying. In our example, the values 120 and 90 determine the price; in continuous time, the volatility plays this role.</li>
+</ul>
+<p>This article opens two directions. When we let the number of periods of the binomial model grow, the price converges to the Black-Scholes formula. When the expectation has no closed formula, we compute it by simulation with the [Monte Carlo method]{/finance/derivatives/numerical-methods/monte-carlo.qmd}.</p>
+<!-- ---
+title: "Basics of Derivative Pricing"
+subtitle: "Financial Derivatives"
+author:
+  name: Cheryl KOUADIO
+date: last-modified
+categories: [derivatives, pricing, finance, paper, m2mo]
+format:
+  html:
+    toc: true
+aliases:
+  - /posts/m2mo/derivatives/basics_pricing.html
+
+---
+
+In quantitative finance, one is a must know. It is about how to price the derivatives.
+Even though we can get an idea of the price of a derivative by looking at the market, it is important to understand how to price them. Furthermore, knowing the meaning behind it is important to understand how the market works. In this article, we will introduce the basics of derivative pricing. We will start by defining what a derivative is, then we will introduce the concept of no-arbitrage and finally we will introduce the concept of risk-neutral pricing.
+
+# What is a derivative?
+
+A derivative is a financial instrument whose value depends on the value of another asset, which is called the underlying asset. The underlying asset can be a stock, a bond, a commodity, an index, or even another derivative. The most common types of derivatives are options and futures.
+
+The dependance on the underlying asset is determined by the so-called payoff function $\varepsilon_T$. It also gives the profit or loss of the derivative at maturity $T$. 
+For example, the payoff function of a call option is given by:
+$$
+\varepsilon_T = \max(S_T - K, 0)
+$$
+
+where $S_T$ is the price of the underlying asset at time $T$, $K$ is the strike price of the option, and $\varepsilon_T$ is the payoff of the option at time $T$. 
+
+In other words, the payoff of a call option is the difference between the price of the underlying asset and the strike price, if the price of the underlying asset is greater than the strike price, and zero otherwise. 
+
+# Derivative pricing
+
+To derive the price of a derivative, we need to understand three concepts (by order): the discount factor, the no-arbitrage principle, and the risk-neutral pricing.
+
+## 1. The discount factor
+
+Since derivatives are all about promises to pay in the future, it is important to know how to value them in the present. This is where the discount factor comes into play. 
+
+The discount factor is a way to determine the present value of a future cash flow. It  is based on the idea that a given currency unit today, let's say euro, is not worth the same in the future.  To know how this varies, we often talk of the interest rate ( for example, the one you are subjected where you have a bank account and want to spare some money in the liquid account). Moreover, it is important to know the period of time for which it is applied. 
+Let's say that the yearly interest rate is $r$. The value of 1 euro in one year is $\left(1+r \times Period(T-t) \right)$ where Period(T-t) is the number of years between the time $t$ and the time $T$. For example, if we want to know the value of 1 euro in 6 months, then Period(T-t) = 0.5.
+
+Hence, the discount factor is given by the valeur of 1 euro we might receive in the future in the present. It is given by:
+$$
+\beta(t,T) = \frac{1}{\left( 1+r \times Period(T-t) \right)}.
+$$ 
+
+Since the interest rate is often small, we can use the approximation $\beta(t,T) \approx e^{-r \times Period(T-t)}$.
+
+## 2. The no-arbitrage principle
+
+By definition, an arbitrage opportunity is a situation where one can make a profit without taking any risk. In other words, it is a situation where one can make money without investing any money.
+
+In order to ensure consistency in the market about the price of derivatives, we need to ensure that there are no arbitrage opportunities. Moreover, we want the price of a derivative to be essentially determined by the price of the underlying asset. This is where the no-arbitrage principle comes into play. By absence of arbitrage, we mean that if two portfolios from different market places have the same underlying and the same future cash flows, it should have the same price.
+
+In case of an arbitrage opportunity, one can make a profit without taking any risk. Hence, there would be a demand for the cheaper portfolio and a supply for the more expensive one. This would lead to a change in the price of the two portfolios until they have the same price, meaning there is another factor, other than the underlying price, that is not taken into account in the pricing of the two portfolios.
+
+## 3. The risk-neutral measure
+
+It is common to price derivatives by assuming that all investors are risk-neutral, meaning the investors are indifferent to the risk of their investments. 
+
+Hence, it is important to price derivatives under a risk-neutral measure under which the expected future discounted price of the traded asset, conditional on the information available today, equals its current discounted price : This is the so-called martingale property.
+
+Moreover, the existence of a risk-neutral probability measure implies the absence of arbitrage. In fact, if there was an arbitrage opportunity, then the expected future discounted price of the traded asset would not equal its current discounted price, which would contradict the martingale property.
+
+## The pricing formula
+
+Using the three concepts introduced above, we can derive the price of a derivative.
+
+Under the risk-neutral measure, let's denote it  $\mathbb{Q}$, the price of a derivative is given by the expected value of its future discounted cash flows. In other words, the price of a derivative with payoff $\varepsilon_T$ is given by:
+$$
 \Pi_t = \mathbb{E}^{\mathbb{Q}} \left[ \beta(t,T) \varepsilon_T \middle| \mathcal{F}_t \right]
-\]</span></p>
-<p>Moreover, under the risk-neutral measure, we know that the discounted price of the underlying asset is a martingale. Mathematically, this means that : <span class="math display">\[
+$$
+
+Moreover, under the risk-neutral measure, we know that the discounted price of the underlying asset is a martingale. Mathematically, this means that :
+$$
 \mathbb{E}^{\mathbb{Q}} \left[ \beta(t,T) S_T \middle| \mathcal{F}_t \right] = \beta(t,t) S_t = S_t \text{ (since $\beta(t,t) = 1$)}.
-\]</span></p>
-<div class="callout callout-style-default callout-note callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-Note
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>This pricing formula assumes the absence of arbitrage and uses a risk-neutral probability measure. Under this measure, a derivative’s price equals the expected present value of its future cash flows, discounted at the risk-free rate. Together, no-arbitrage, risk-neutral valuation, and discounting allow us to price derivatives consistently with the underlying asset.</p>
-</div>
-</div>
+$$
 
 
-</section>
+:::{.callout-note}
+This pricing formula assumes the absence of arbitrage and uses a risk-neutral probability measure. Under this measure, a derivative’s price equals the expected present value of its future cash flows, discounted at the risk-free rate. Together, no-arbitrage, risk-neutral valuation, and discounting allow us to price derivatives consistently with the underlying asset.
+::: -->
+
+
 </section>
 
 </main> <!-- /main -->

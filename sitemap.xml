@@ -2,23 +2,23 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/model-calibration.html</loc>
-    <lastmod>2026-11-15T11:24:55.221Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.927Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/derivatives.html</loc>
-    <lastmod>2026-11-15T11:24:55.218Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.899Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/financial-analysis.html</loc>
-    <lastmod>2026-11-15T11:24:55.221Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.946Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/volatility.html</loc>
-    <lastmod>2026-11-15T11:24:55.219Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.958Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/interest-rates.html</loc>
-    <lastmod>2026-11-15T11:24:55.219Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.918Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/glossary/index.html</loc>
@@ -26,11 +26,11 @@
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/statistics/dependence.html</loc>
-    <lastmod>2026-11-15T11:24:55.223Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.967Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/statistics/machine-learning.html</loc>
-    <lastmod>2026-11-15T11:24:55.223Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.972Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/glossary/mathematics/stochastic-calculus.html</loc>
@@ -82,79 +82,83 @@
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/posts/finance/derivatives/pricing-basics.html</loc>
-    <lastmod>2026-11-15T10:52:08.022Z</lastmod>
+    <lastmod>2026-12-05T17:17:48.747Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/american-options.html</loc>
     <lastmod>2026-11-15T10:42:43.167Z</lastmod>
   </url>
   <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/financial-analysis/prudential-regulation.html</loc>
-    <lastmod>2026-11-15T10:44:07.046Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/yield-curve-calibration.html</loc>
-    <lastmod>2026-11-15T11:55:26.367Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/taylor-particle-filter.html</loc>
-    <lastmod>2026-11-15T10:42:43.179Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/auxiliary-particle-filter.html</loc>
-    <lastmod>2026-11-15T10:42:43.177Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/gradient-boosting.html</loc>
-    <lastmod>2026-11-15T10:42:43.183Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/kernels-and-svm.html</loc>
-    <lastmod>2026-11-15T10:42:43.183Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/statistics/dependence/spearman-pearson.html</loc>
-    <lastmod>2026-11-15T10:44:07.051Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/topics.html</loc>
-    <lastmod>2026-11-20T23:10:18.040Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/research.html</loc>
-    <lastmod>2026-11-20T23:09:07.462Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/notes.html</loc>
-    <lastmod>2026-11-15T11:51:07.205Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/ridge-and-lasso.html</loc>
-    <lastmod>2026-11-15T10:42:43.183Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/feature-selection.html</loc>
-    <lastmod>2026-11-15T10:42:43.182Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/black-scholes.html</loc>
-    <lastmod>2026-11-15T10:42:43.178Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/heston.html</loc>
-    <lastmod>2026-11-15T10:42:43.178Z</lastmod>
-  </url>
-  <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/taylor-kalman-filter.html</loc>
-    <lastmod>2026-11-15T10:42:43.179Z</lastmod>
+    <loc>https://cheryl-kdio.github.io/posts/finance/derivatives/mathematical-foundations.html</loc>
+    <lastmod>2026-11-15T10:42:43.166Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/posts/finance/financial-analysis/balance-sheet-and-income-statement.html</loc>
     <lastmod>2026-11-15T10:44:07.046Z</lastmod>
   </url>
   <url>
-    <loc>https://cheryl-kdio.github.io/posts/finance/derivatives/mathematical-foundations.html</loc>
-    <lastmod>2026-11-15T10:42:43.166Z</lastmod>
+    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/taylor-kalman-filter.html</loc>
+    <lastmod>2026-11-15T10:42:43.179Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/heston.html</loc>
+    <lastmod>2026-11-15T10:42:43.178Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/black-scholes.html</loc>
+    <lastmod>2026-11-15T10:42:43.178Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/feature-selection.html</loc>
+    <lastmod>2026-11-15T10:42:43.182Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/ridge-and-lasso.html</loc>
+    <lastmod>2026-11-15T10:42:43.183Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/notes.html</loc>
+    <lastmod>2026-11-15T11:51:07.205Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/research.html</loc>
+    <lastmod>2026-11-20T23:09:07.462Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/topics.html</loc>
+    <lastmod>2026-11-20T23:10:18.040Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/statistics/dependence/spearman-pearson.html</loc>
+    <lastmod>2026-11-15T10:44:07.051Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/kernels-and-svm.html</loc>
+    <lastmod>2026-11-15T10:42:43.183Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/statistics/machine-learning/gradient-boosting.html</loc>
+    <lastmod>2026-11-15T10:42:43.183Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/auxiliary-particle-filter.html</loc>
+    <lastmod>2026-11-15T10:42:43.177Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/taylor-particle-filter.html</loc>
+    <lastmod>2026-11-15T10:42:43.179Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/model-calibration/yield-curve-calibration.html</loc>
+    <lastmod>2026-11-15T11:55:26.367Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/financial-analysis/prudential-regulation.html</loc>
+    <lastmod>2026-11-15T10:44:07.046Z</lastmod>
+  </url>
+  <url>
+    <loc>https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo.html</loc>
+    <lastmod>2026-12-05T17:44:45.144Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/european-options.html</loc>
@@ -202,7 +206,7 @@
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/index.html</loc>
-    <lastmod>2026-11-20T23:13:02.896Z</lastmod>
+    <lastmod>2026-12-05T17:52:29.718Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/publications.html</loc>
@@ -222,7 +226,7 @@
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/statistics/index.html</loc>
-    <lastmod>2026-11-15T11:28:32.341Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.963Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/glossary/mathematics.html</loc>
@@ -234,18 +238,18 @@
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/index.html</loc>
-    <lastmod>2026-11-15T11:28:32.341Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.909Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/sustainable-finance.html</loc>
-    <lastmod>2026-11-15T11:24:55.222Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.951Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/portfolio-management.html</loc>
-    <lastmod>2026-11-15T11:24:55.220Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.933Z</lastmod>
   </url>
   <url>
     <loc>https://cheryl-kdio.github.io/browse/finance/risk-management.html</loc>
-    <lastmod>2026-11-15T11:24:55.220Z</lastmod>
+    <lastmod>2026-12-05T17:12:27.939Z</lastmod>
   </url>
 </urlset>

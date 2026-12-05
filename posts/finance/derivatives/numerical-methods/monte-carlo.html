@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.40">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Cheryl Kouadio">
+<meta name="dcterms.date" content="2026-12-05">
+<meta name="description" content="Cheryl Kouadio is a graduate student in stochastic modeling and quantitative finance at Université Paris Cité. Her academic interests focus on probability theory, stochastic processes, data analysis, and financial risk modeling. She studies how rigorous statistical and mathematical methods can be applied to quantify uncertainty and support decision-making in finance and risk management.">
+
+<title>Monte Carlo: from a show of hands to option pricing – Cheryl Kouadio</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../../">
+<link href="../../../../posts/finance/derivatives/numerical-methods/european-options.html" rel="prev">
+<script src="../../../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../../site_libs/quarto-html/quarto-syntax-highlighting-549806ee2085284f45b00abea8c6df48.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../../site_libs/bootstrap/bootstrap-703ddb58be2784256fbaab8b7c9be161.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&amp;display=swap" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../../../styles.css">
+<meta property="og:title" content="Monte Carlo: from a show of hands to option pricing – Cheryl Kouadio">
+<meta property="og:description" content="How averaging random draws computes what we cannot calculate">
+<meta property="og:image" content="https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo_files/figure-html/fig-running-mean-output-1.png">
+<meta property="og:site_name" content="Cheryl Kouadio">
+<meta property="og:image:height" content="360">
+<meta property="og:image:width" content="597">
+<meta name="twitter:title" content="Monte Carlo: from a show of hands to option pricing – Cheryl Kouadio">
+<meta name="twitter:description" content="How averaging random draws computes what we cannot calculate">
+<meta name="twitter:image" content="https://cheryl-kdio.github.io/posts/finance/derivatives/numerical-methods/monte-carlo_files/figure-html/fig-running-mean-output-1.png">
+<meta name="twitter:image-height" content="360">
+<meta name="twitter:image-width" content="597">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-sidebar docked nav-fixed">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../../../files/images/koala-statisticien.svg" alt="Koala statistician illustration" class="navbar-logo">
+    </a>
+    <a class="navbar-brand" href="../../../../index.html">
+    <span class="navbar-title">Cheryl Kouadio</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../posts.html"> 
+<span class="menu-text">Writings</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../topics.html"> 
+<span class="menu-text">Topics</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../../../posts/finance/derivatives/financial-markets-overview.html">Derivatives</a></li><li class="breadcrumb-item"><a href="../../../../posts/finance/derivatives/numerical-methods/american-options.html">Numerical Methods</a></li><li class="breadcrumb-item"><a href="../../../../posts/finance/derivatives/numerical-methods/monte-carlo.html">Monte Carlo: from a show of hands to option pricing</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../browse/finance/derivatives.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">All articles</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Derivatives</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/financial-markets-overview.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Introduction to financial markets</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/mathematical-foundations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Mathematical foundations of financial market modeling</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/options-made-simple.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Options made simple: what they are and why they matter and how do we price them?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/pricing-basics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Basics of Derivative Pricing</span></a>
+  </div>
+</li>
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Numerical Methods</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth2 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/numerical-methods/american-options.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Finite difference Methods for American Options</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/numerical-methods/european-options.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Finite difference Methods for European Options</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../../../posts/finance/derivatives/numerical-methods/monte-carlo.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Monte Carlo: from a show of hands to option pricing</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+<div class="quarto-sidebar-footer"><div class="sidebar-footer-item">
+<p><a href="../../../../browse/finance/index.html">← Finance</a></p>
+</div></div></nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#the-tools-random-variable-expectation-law-of-large-numbers" id="toc-the-tools-random-variable-expectation-law-of-large-numbers" class="nav-link" data-scroll-target="#the-tools-random-variable-expectation-law-of-large-numbers">1. The tools: random variable, expectation, law of large numbers</a>
+  <ul class="collapse">
+  <li><a href="#a-random-variable-turns-an-outcome-into-a-number" id="toc-a-random-variable-turns-an-outcome-into-a-number" class="nav-link" data-scroll-target="#a-random-variable-turns-an-outcome-into-a-number">1.1 A random variable turns an outcome into a number</a></li>
+  <li><a href="#expectation-and-empirical-mean-two-different-objects" id="toc-expectation-and-empirical-mean-two-different-objects" class="nav-link" data-scroll-target="#expectation-and-empirical-mean-two-different-objects">1.2 Expectation and empirical mean: two different objects</a></li>
+  <li><a href="#the-law-of-large-numbers-the-empirical-mean-settles-down" id="toc-the-law-of-large-numbers-the-empirical-mean-settles-down" class="nav-link" data-scroll-target="#the-law-of-large-numbers-the-empirical-mean-settles-down">1.3 The law of large numbers: the empirical mean settles down</a></li>
+  </ul></li>
+  <li><a href="#how-large-is-the-error" id="toc-how-large-is-the-error" class="nav-link" data-scroll-target="#how-large-is-the-error">2. How large is the error?</a>
+  <ul class="collapse">
+  <li><a href="#the-standard-deviation-property-measures-the-error" id="toc-the-standard-deviation-property-measures-the-error" class="nav-link" data-scroll-target="#the-standard-deviation-property-measures-the-error">2.1 The standard deviation property measures the error</a></li>
+  <li><a href="#the-central-limit-theorem-gives-the-shape-of-the-error" id="toc-the-central-limit-theorem-gives-the-shape-of-the-error" class="nav-link" data-scroll-target="#the-central-limit-theorem-gives-the-shape-of-the-error">2.2 The central limit theorem gives the shape of the error</a></li>
+  </ul></li>
+  <li><a href="#a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices" id="toc-a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices" class="nav-link" data-scroll-target="#a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices">3. A general recipe: Monte Carlo (from votes to integrals to prices)</a>
+  <ul class="collapse">
+  <li><a href="#an-integral-is-an-expectation" id="toc-an-integral-is-an-expectation" class="nav-link" data-scroll-target="#an-integral-is-an-expectation">3.1 An integral is an expectation</a></li>
+  <li><a href="#an-option-price-is-an-expectation" id="toc-an-option-price-is-an-expectation" class="nav-link" data-scroll-target="#an-option-price-is-an-expectation">3.2 An option price is an expectation</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../../../posts/finance/derivatives/financial-markets-overview.html">Derivatives</a></li><li class="breadcrumb-item"><a href="../../../../posts/finance/derivatives/numerical-methods/american-options.html">Numerical Methods</a></li><li class="breadcrumb-item"><a href="../../../../posts/finance/derivatives/numerical-methods/monte-carlo.html">Monte Carlo: from a show of hands to option pricing</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Monte Carlo: from a show of hands to option pricing</h1>
+<p class="subtitle lead">How averaging random draws computes what we cannot calculate</p>
+  <div class="quarto-categories">
+    <div class="quarto-category">probability</div>
+    <div class="quarto-category">finance</div>
+    <div class="quarto-category">python</div>
+  </div>
+  </div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Cheryl KOUADIO </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 5, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction" class="level2">
+<h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
+<p>Back in high school, we chose our class representative by a show of hands. No secret ballot, no envelopes: thirty arms in the air and a teacher counting them. The process broke every rule of a real election. It also taught us an idea that quantitative finance uses every day. Here is the idea. We give every student a card: a 1 for a vote for Pauliane, a 0 otherwise. We add up the cards and divide by the number of students. We get Pauliane’s share of the vote. A percentage is the <strong>mean</strong> of a pile of zeros and ones.</p>
+<p>Now the school grows to ten thousand students. Collecting every card takes a week. So we pick four hundred students at random and average their cards only. We do not get the exact answer. We get close, and the size of our error follows rules we can compute. This is the <strong>Monte Carlo method</strong>: we estimate a quantity by averaging random draws.</p>
+<p>Finance needs this method because many prices are averages. The price of an option is the average of its future payoffs, brought back to today. For simple contracts, a formula gives this average. For most contracts traded in practice, no formula exists.</p>
+<p>This leads to our question: <strong>how can an average of random draws give a reliable value for a quantity we cannot compute directly, and how is it used in the real world?</strong> We answer in three steps. First, we define the tools: random variable, expectation and law of large numbers. Second, we measure the error of the method with the central limit theorem. Third, we price a European call option and compare our estimate with the Black-Scholes formula.</p>
+</section>
+<section id="the-tools-random-variable-expectation-law-of-large-numbers" class="level2">
+<h2 class="anchored" data-anchor-id="the-tools-random-variable-expectation-law-of-large-numbers">1. The tools: random variable, expectation, law of large numbers</h2>
+<p>Monte Carlo, as said in the introduction, is a method for estimating the average of a random variable. Whenever a quantity can be written as an average, whether it is a vote, an area or an integral nobody knows how to solve, we don’t have to compute it exactly. We can draw random examples, take their mean, and let the law of large numbers do the rest. The key words here are “random variable”, “average” and “law of large numbers”. Let’s break them down. <!-- 
+Whenever a quantity can be written as an average, whether it is a vote, an area or an integral nobody knows how to solve, we don't have to compute it exactly. We can draw random examples, take their mean, and let the law of large numbers do the rest. Of course, there is a catch, and I should be honest about it: the samples must really be random. Ask only your friends, and your "estimate" will tell you more about your friends than about the school. 
+--></p>
+<section id="a-random-variable-turns-an-outcome-into-a-number" class="level3">
+<h3 class="anchored" data-anchor-id="a-random-variable-turns-an-outcome-into-a-number">1.1 A random variable turns an outcome into a number</h3>
+<p>A random variable is a function that assigns a number to each outcome of a random experiment. In our vote, the experiment is “pick a student at random to elect their candidate”. In our case, we are interested in whether a student votes for Pauliane, so we define <span class="math inline">\(X = 1\)</span> if this student votes for Pauliane and <span class="math inline">\(X = 0\)</span> otherwise.</p>
+<p>The <strong>law</strong> of <span class="math inline">\(X\)</span>, also called its <strong>probability distribution</strong> <span class="math inline">\(\mathbb{P}_X\)</span>, gives the probability of each value. If a proportion <span class="math inline">\(p\)</span> of the school votes for Pauliane:</p>
+<p><span class="math display">\[
+P(X = 1) = p, \qquad P(X = 0) = 1 - p.
+\]</span></p>
+<p><span class="small"><em>For the curious, probabilists call this a Bernoulli law with parameter <span class="math inline">\(p\)</span>.</em></span></p>
+</section>
+<section id="expectation-and-empirical-mean-two-different-objects" class="level3">
+<h3 class="anchored" data-anchor-id="expectation-and-empirical-mean-two-different-objects">1.2 Expectation and empirical mean: two different objects</h3>
+<p>The word “average” hides two objects. We separate them, because Monte Carlo lives in the gap between them.</p>
+<p>The <strong>expectation</strong> <span class="math inline">\(E[X]\)</span> is a property of the <strong>law</strong>. For a discrete random variable, meaning a variable that takes a countable set of values <span class="math inline">\(x_1, x_2, \ldots\)</span>, we weight each value by its probability:</p>
+<p><span class="math display">\[
+E[X] = \sum_{i} x_i \, P(X = x_i).
+\]</span></p>
+<p>For our vote, <span class="math inline">\(E[X] = 1 \cdot p + 0 \cdot (1-p) = p\)</span>. The expectation equals Pauliane’s true share. It is a fixed number, and we do not know it.</p>
+<p>The <strong>empirical mean</strong> is a property of a <strong>sample</strong>. We draw <span class="math inline">\(N\)</span> students <span class="math inline">\(X_1, X_2, \ldots, X_N\)</span>. Each draw follows the law of <span class="math inline">\(X\)</span> and does not depend on the others: the draws are therefore <em>independent and identically distributed</em> (i.i.d.). We compute</p>
+<p><span class="math display">\[
+\bar{X}_N = \frac{1}{N} \sum_{i=1}^{N} X_i.
+\]</span></p>
+<p>The empirical mean is random: another sample gives another value. Monte Carlo uses <span class="math inline">\(\bar{X}_N\)</span>, which we can compute, to estimate <span class="math inline">\(E[X]\)</span>, which we cannot.</p>
+<p>Let’s run the poll. We set Pauliane’s true share at <span class="math inline">\(p=52\%\)</span> in a school of 10 000 students, and we ask 400 of them.</p>
+<div id="poll" class="cell" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># True share of the vote</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>p_true <span class="op">=</span> <span class="fl">0.52</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>school <span class="op">=</span> np.zeros(<span class="dv">10_000</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>school[:<span class="dv">5_200</span>] <span class="op">=</span> <span class="dv">1</span>                      <span class="co"># 5 200 out of 10 000 cards with a 1</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Draw 400 students at random and compute the empirical mean</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>sample <span class="op">=</span> rng.choice(school, size<span class="op">=</span><span class="dv">400</span>)   <span class="co"># 400 students drawn at random</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Poll estimate: </span><span class="sc">{</span>sample<span class="sc">.</span>mean()<span class="sc">:.1%}</span><span class="ss">   True share: </span><span class="sc">{</span>p_true<span class="sc">:.0%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Poll estimate: 51.5%   True share: 52%</code></pre>
+</div>
+</div>
+<p>Our poll gives 51.5 %. We are close to 52 %. This is not exact and we have a discrepancy of 0.5 points.</p>
+</section>
+<section id="the-law-of-large-numbers-the-empirical-mean-settles-down" class="level3">
+<h3 class="anchored" data-anchor-id="the-law-of-large-numbers-the-empirical-mean-settles-down">1.3 The law of large numbers: the empirical mean settles down</h3>
+<p>The law of large numbers is a theorem that states that the empirical mean of i.i.d. draws/sample converges to the expectation, provided this expectation exists, i.e.&nbsp;the random variable is integrable. In mathematical alphabet, we write it as follows.</p>
+<div class="theorem">
+<p class="theorem-title">
+Theorem: Law of large numbers
+</p>
+<p>If <span class="math inline">\(X_1, X_2, \ldots\)</span> are i.i.d. with <span class="math inline">\(E[|X|] &lt; \infty\)</span> and expectation <span class="math inline">\(E[X]\)</span>, then, almost surely, <span class="math display">\[
+\bar{X}_N = \frac{1}{N} \sum_{i=1}^{N} X_i \xrightarrow[N \to \infty]{\text{a.s.}} E[X].
+\]</span></p>
+</div>
+<p>Let’s watch it happen. We interview students one by one and track the running mean.</p>
+<div id="cell-fig-running-mean" class="cell" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">7</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>draws <span class="op">=</span> rng.binomial(<span class="dv">1</span>, p_true, size<span class="op">=</span><span class="dv">5_000</span>) <span class="co"># Total of 5 000 students drawn</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>running_mean <span class="op">=</span> np.cumsum(draws) <span class="op">/</span> np.arange(<span class="dv">1</span>, <span class="bu">len</span>(draws) <span class="op">+</span> <span class="dv">1</span>) <span class="co"># running mean of the draws</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>ax.plot(running_mean, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"Empirical mean"</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>ax.axhline(p_true, color<span class="op">=</span>ORANGE, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"True share (52 %)"</span>)</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Number of students interviewed"</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Estimated share"</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>ax.set_ylim(<span class="fl">0.3</span>, <span class="fl">0.8</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>ax.yaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> y, _: <span class="ss">f"</span><span class="sc">{</span>y<span class="sc">:.0%}</span><span class="ss">"</span>))</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-running-mean" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-running-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="monte-carlo_files/figure-html/fig-running-mean-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-running-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Running mean of the poll as we interview more students. The dashed line marks the true share.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-running-mean" class="quarto-xref">Figure&nbsp;1</a> shows two phases. At first, each new student moves the mean a lot. After a few thousand students, the mean barely moves and stays near 52 %.</p>
+<p>This is the behaviour we expect from the law of large numbers. The empirical mean settles down around the true expectation. However, it says nothing about the distance to the truth, i.e.&nbsp;the <strong>error</strong>, after <span class="math inline">\(N\)</span> draws. A second theorem answers that question.</p>
+<p><em>Of course, there is a catch to get the law of large numbers to work, and we should be honest about it: the samples must really be random. Ask only your friends, and your “estimate” will tell you more about your friends than about the school.</em></p>
+</section>
+</section>
+<section id="how-large-is-the-error" class="level2">
+<h2 class="anchored" data-anchor-id="how-large-is-the-error">2. How large is the error?</h2>
+<section id="the-standard-deviation-property-measures-the-error" class="level3">
+<h3 class="anchored" data-anchor-id="the-standard-deviation-property-measures-the-error">2.1 The standard deviation property measures the error</h3>
+<p>To quantify how far we are from the true value of the expectation, we refer to something which measures the distance between the estimate and the truth. For a random variable, the property that measures it is the <strong>standard deviation</strong>: <span class="math display">\[
+\sigma_X = \sqrt{Var(X)},
+\]</span> with <span class="math inline">\(Var(X) = E[(X - E[X])^2]\)</span>.</p>
+<p>To empirically measure the standard deviation, we draw <span class="math inline">\(N\)</span> values of <span class="math inline">\(X\)</span>, compute their mean <span class="math inline">\(\bar{X}_N\)</span>, and compute the standard deviation of the draws: <span class="math display">\[
+\hat{\sigma}_X = \sqrt{\frac{1}{N-1} \sum_{i=1}^{N} (X_i - \bar{X}_N)^2}.
+\]</span></p>
+<p>For our case, we are interested in the standard deviation of the empirical mean <span class="math inline">\(\bar{X}_N\)</span>. We call this standard deviation the <strong>standard error</strong> of the estimate. It is given by the formula <span class="math display">\[
+\frac{\sigma_X}{\sqrt{N}},
+\]</span> where <span class="math inline">\(\sigma_X\)</span> is the standard deviation of the random variable <span class="math inline">\(X\)</span> and <span class="math inline">\(N\)</span> is the number of draws. By independence of the draws, <span class="math inline">\(Var(\bar{X}_N) = \frac{1}{N^2} \sum_{i=1}^{N} Var(X_i) = \frac{\sigma_X^2}{N}\)</span>, hence the square root. For our vote, <span class="math inline">\(\sigma_X^2 = p(1-p)\)</span>, so the standard error equals <span class="math inline">\(\sqrt{0.52 \times 0.48 / 400} \approx 2.5\ \%\)</span>.</p>
+<div class="theorem">
+<p class="theorem-title">
+The price of precision : <span class="math inline">\(1/\sqrt{N}\)</span>.
+</p>
+<p>The standard error decreases as <span class="math inline">\(1/\sqrt{N}\)</span>. To halve the error, we need four times more draws. To divide it by ten, we need a hundred times more.</p>
+</div>
+<!-- 
+
+::: {#cell-fig-error-rate .cell execution_count=4}
+``` {.python .cell-code}
+sizes = np.array([100, 300, 1_000, 3_000, 10_000, 30_000, 100_000])
+rng = np.random.default_rng(3)
+observed = [np.std(rng.binomial(n, p_true, size=1_000) / n) for n in sizes]
+theory = np.sqrt(p_true * (1 - p_true) / sizes)
+
+fig, ax = plt.subplots()
+ax.loglog(sizes, theory, color=ORANGE, lw=2, label=r"Theory: $\sigma_X/\sqrt{N}$")
+ax.loglog(sizes, observed, "o", color=BLUE, label="Observed (1 000 polls per size)")
+ax.set_xlabel("Sample size N")
+ax.set_ylabel("Standard error")
+ax.legend()
+plt.show()
+```
+
+::: {.cell-output .cell-output-display}
+![Standard error of the poll as a function of sample size, on a log-log scale. The slope equals -1/2.](monte-carlo_files/figure-html/fig-error-rate-output-1.png){#fig-error-rate}
+:::
+:::
+
+
+On a log-log scale, the error follows a line of slope $-1/2$ (@fig-error-rate). This rate does not depend on the dimension of the problem. It makes Monte Carlo both robust and slow; we return to this point in the conclusion. 
+-->
+</section>
+<section id="the-central-limit-theorem-gives-the-shape-of-the-error" class="level3">
+<h3 class="anchored" data-anchor-id="the-central-limit-theorem-gives-the-shape-of-the-error">2.2 The central limit theorem gives the shape of the error</h3>
+<section id="the-error-is-normally-distributed" class="level4">
+<h4 class="anchored" data-anchor-id="the-error-is-normally-distributed">2.2.1 The error is normally distributed</h4>
+<p>We repeat our 400-student poll 10 000 times and plot the 10 000 estimates.</p>
+<div id="cell-fig-clt" class="cell" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>N <span class="op">=</span> <span class="dv">400</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">2</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>estimates <span class="op">=</span> rng.binomial(N, p_true, size<span class="op">=</span><span class="dv">10_000</span>) <span class="op">/</span> N</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>std_error <span class="op">=</span> np.sqrt(p_true <span class="op">*</span> (<span class="dv">1</span> <span class="op">-</span> p_true) <span class="op">/</span> N)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>grid <span class="op">=</span> np.linspace(<span class="fl">0.42</span>, <span class="fl">0.62</span>, <span class="dv">300</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>ax.hist(estimates, bins<span class="op">=</span>np.arange(<span class="fl">0.4</span>, <span class="fl">0.64</span>, <span class="dv">1</span> <span class="op">/</span> N), density<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>BLUE, alpha<span class="op">=</span><span class="fl">0.6</span>, label<span class="op">=</span><span class="st">"Poll estimates"</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>ax.plot(grid, norm.pdf(grid, p_true, std_error), color<span class="op">=</span>ORANGE, lw<span class="op">=</span><span class="dv">2</span>,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="st">"Normal law (CLT)"</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>ax.axvline(p_true, color<span class="op">=</span>GREY, ls<span class="op">=</span><span class="st">"--"</span>)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Estimated share"</span>)</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>ax.xaxis.set_major_formatter(plt.FuncFormatter(<span class="kw">lambda</span> x, _: <span class="ss">f"</span><span class="sc">{</span>x<span class="sc">:.0%}</span><span class="ss">"</span>))</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>ax.set_yticks([])</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Standard error (theory): </span><span class="sc">{</span>std_error<span class="sc">:.2%}</span><span class="ss">"</span>)</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Polls within 5 points of the truth: </span><span class="sc">{</span>np<span class="sc">.</span>mean(<span class="bu">abs</span>(estimates <span class="op">-</span> p_true) <span class="op">&lt;=</span> <span class="fl">0.05</span>)<span class="sc">:.1%}</span><span class="ss">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fig-clt" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-clt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="monte-carlo_files/figure-html/fig-clt-output-1.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-clt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: 10 000 polls of 400 students each. The orange curve is the normal law predicted by the central limit theorem.
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Standard error (theory): 2.50%
+Polls within 5 points of the truth: 95.1%</code></pre>
+</div>
+</div>
+<p>The estimates form a bell curve centred on 52 %. The <strong>central limit theorem</strong> explains this shape.</p>
+<div class="theorem">
+<p class="theorem-title">
+Theorem: Central limit theorem
+</p>
+<p>If <span class="math inline">\(X_1, X_2, \ldots\)</span> are i.i.d. samples from a random variable <span class="math inline">\(X\)</span> with expectation <span class="math inline">\(E[X]\)</span> and standard deviation <span class="math inline">\(\sigma_X\)</span>, then for large <span class="math inline">\(N\)</span> <span class="math display">\[
+\frac{\bar{X}_N - E[X]}{\sigma_X / \sqrt{N}} \approx \mathcal{N}(0, 1),
+\]</span></p>
+<p>with <span class="math inline">\(Var(\bar{X}_N) = \sigma_X^2 / N\)</span>.</p>
+<p><span class="small"><em>It is read as follows: for large <span class="math inline">\(N\)</span>, <span class="math inline">\(\bar{X}_N\)</span> follows approximately a normal law with mean <span class="math inline">\(E[X]\)</span> and standard deviation <span class="math inline">\(\frac{\sigma_X}{\sqrt{N}}\)</span>. For the curious, the theorem implicitly requires <span class="math inline">\(E[X^2] &lt; \infty\)</span>.</em></span></p>
+</div>
+</section>
+<section id="from-standard-error-to-confidence-interval" class="level4">
+<h4 class="anchored" data-anchor-id="from-standard-error-to-confidence-interval">2.2.2 From standard error to confidence interval</h4>
+<p>It is (or should be) common knowledge that a normal variable lands within 1.96 standard deviations of its mean 95 % of the time. We deduce a 95 % confidence interval for <span class="math inline">\(E[X]\)</span>:</p>
+<p><span class="math display">\[
+\left[\, \bar{X}_N - 1.96 \, \frac{\hat{\sigma}_X}{\sqrt{N}} \; , \; \bar{X}_N + 1.96 \, \frac{\hat{\sigma}_X}{\sqrt{N}} \,\right],
+\]</span></p>
+<p>where <span class="math inline">\(\hat{\sigma}_X\)</span> is the standard deviation of the sample. We estimate <span class="math inline">\(\sigma_X\)</span> from the same draws: the method measures its own error.</p>
+<p>For 400 students, the margin equals <span class="math inline">\(1.96 \times 2.5\ \% \approx 5\)</span> points. The simulation confirms it: 95 % of our polls land within 5 points of the truth. A poll of 400 people is precise to about <span class="math inline">\(\pm\)</span> 5 points, not <span class="math inline">\(\pm\)</span> 2.</p>
+</section>
+</section>
+</section>
+<section id="a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices" class="level2">
+<h2 class="anchored" data-anchor-id="a-general-recipe-monte-carlo-from-votes-to-integrals-to-prices">3. A general recipe: Monte Carlo (from votes to integrals to prices)</h2>
+<section id="an-integral-is-an-expectation" class="level3">
+<h3 class="anchored" data-anchor-id="an-integral-is-an-expectation">3.1 An integral is an expectation</h3>
+<p>The vote trick works beyond votes. Let <span class="math inline">\(U\)</span> follow a uniform law on <span class="math inline">\([0, 1]\)</span>. Then <span class="math inline">\(E[f(U)] = \int_0^1 f(u)\, du\)</span>. To compute an integral, we draw values of <span class="math inline">\(U\)</span>, apply <span class="math inline">\(f\)</span> and average.</p>
+<p>Let’s estimate <span class="math inline">\(\pi\)</span>. We throw points uniformly in the unit square. A point lands in the quarter disc of radius 1 with probability <span class="math inline">\(\pi/4\)</span>, the area of the quarter disc. We set <span class="math inline">\(X = 1\)</span> when the point lands inside: we are back to a vote. Then <span class="math inline">\(\pi = 4\,E[X]\)</span>.</p>
+<div id="cell-fig-pi" class="cell" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">3</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>points <span class="op">=</span> rng.random((<span class="dv">1_000_000</span>, <span class="dv">2</span>))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>inside <span class="op">=</span> (points <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>) <span class="op">&lt;=</span> <span class="dv">1</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>pi_hat <span class="op">=</span> <span class="dv">4</span> <span class="op">*</span> inside.mean()</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>pi_se <span class="op">=</span> <span class="dv">4</span> <span class="op">*</span> inside.std() <span class="op">/</span> np.sqrt(<span class="bu">len</span>(inside))</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Estimate: </span><span class="sc">{</span>pi_hat<span class="sc">:.4f}</span><span class="ss"> ± </span><span class="sc">{</span><span class="fl">1.96</span> <span class="op">*</span> pi_se<span class="sc">:.4f}</span><span class="ss">   True value: </span><span class="sc">{</span>np<span class="sc">.</span>pi<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>show <span class="op">=</span> points[:<span class="dv">2_000</span>]</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="fl">4.5</span>, <span class="fl">4.5</span>))</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>ax.scatter(<span class="op">*</span>show[inside[:<span class="dv">2_000</span>]].T, s<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span>ORANGE, label<span class="op">=</span><span class="st">"Inside"</span>)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>ax.scatter(<span class="op">*</span>show[<span class="op">~</span>inside[:<span class="dv">2_000</span>]].T, s<span class="op">=</span><span class="dv">4</span>, color<span class="op">=</span>BLUE, label<span class="op">=</span><span class="st">"Outside"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>t <span class="op">=</span> np.linspace(<span class="dv">0</span>, np.pi <span class="op">/</span> <span class="dv">2</span>, <span class="dv">200</span>)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>ax.plot(np.cos(t), np.sin(t), color<span class="op">=</span><span class="st">"black"</span>, lw<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>ax.set_aspect(<span class="st">"equal"</span>)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">False</span>)</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.02</span>, <span class="dv">1</span>))</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Estimate: 3.1405 ± 0.0032   True value: 3.1416</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-pi" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="monte-carlo_files/figure-html/fig-pi-output-2.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: 2 000 random points in the unit square. The proportion of orange points estimates π/4.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>With one million points, we obtain 3.1405 with a margin of ±0.0032. The true value, 3.1416, lies inside the interval.</p>
+</section>
+<section id="an-option-price-is-an-expectation" class="level3">
+<h3 class="anchored" data-anchor-id="an-option-price-is-an-expectation">3.2 An option price is an expectation</h3>
+<p>A European call gives its holder the right to buy a stock at a fixed price <span class="math inline">\(K\)</span>, the <strong>strike</strong>, on a fixed date <span class="math inline">\(T\)</span>, the <strong>maturity</strong>. At maturity, the holder exercises only if the stock price <span class="math inline">\(S_T\)</span> exceeds <span class="math inline">\(K\)</span>. The payoff equals</p>
+<p><span class="math display">\[
+(S_T - K)^+ = \max(S_T - K, \, 0).
+\]</span></p>
+<p>If the stock ends at 120 and the strike equals 100, the payoff equals 20. If the stock ends at 90, the payoff equals 0.</p>
+<p>Pricing theory shows that the price today equals the discounted expectation of the payoff, computed under a probability called <strong>risk-neutral</strong>:</p>
+<p><span class="math display">\[
+C = e^{-rT} \, E\big[(S_T - K)^+\big],
+\]</span></p>
+<p>where <span class="math inline">\(r\)</span> is the risk-free interest rate. We accept this result here; its justification, the absence of arbitrage, deserves its <a href="../../../../posts/finance/derivatives/pricing-basics.html">own article</a>. The price is an expectation, so Monte Carlo applies.</p>
+<p>We still need a model for <span class="math inline">\(S_T\)</span>. The Black-Scholes model assumes</p>
+<p><span class="math display">\[
+S_T = S_0 \exp\!\Big( \big(r - \tfrac{\sigma^2}{2}\big) T + \sigma \sqrt{T} \, Z \Big), \qquad Z \sim \mathcal{N}(0, 1),
+\]</span></p>
+<p>where <span class="math inline">\(S_0\)</span> is today’s price and <span class="math inline">\(\sigma\)</span> is the <strong>volatility</strong> of the stock. The recipe has four steps:</p>
+<ol type="1">
+<li>Draw <span class="math inline">\(N\)</span> values of <span class="math inline">\(Z\)</span>.</li>
+<li>Compute <span class="math inline">\(N\)</span> final prices <span class="math inline">\(S_T\)</span>.</li>
+<li>Compute the <span class="math inline">\(N\)</span> payoffs.</li>
+<li>Average them and discount.</li>
+</ol>
+<p>We take <span class="math inline">\(S_0 = 100\)</span>, <span class="math inline">\(K = 100\)</span>, <span class="math inline">\(r = 3\ \%\)</span>, <span class="math inline">\(\sigma = 20\ \%\)</span> and <span class="math inline">\(T = 1\)</span> year.</p>
+<div id="mc-call" class="cell" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>S0, K, r, sigma, T <span class="op">=</span> <span class="dv">100</span>, <span class="dv">100</span>, <span class="fl">0.03</span>, <span class="fl">0.20</span>, <span class="fl">1.0</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mc_call(n, rng):</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Monte Carlo price of a European call, with its standard error."""</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    Z <span class="op">=</span> rng.standard_normal(n)                                           <span class="co"># step 1</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    ST <span class="op">=</span> S0 <span class="op">*</span> np.exp((r <span class="op">-</span> sigma<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> <span class="dv">2</span>) <span class="op">*</span> T <span class="op">+</span> sigma <span class="op">*</span> np.sqrt(T) <span class="op">*</span> Z)    <span class="co"># step 2</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    payoffs <span class="op">=</span> np.exp(<span class="op">-</span>r <span class="op">*</span> T) <span class="op">*</span> np.maximum(ST <span class="op">-</span> K, <span class="dv">0</span>)                     <span class="co"># step 3</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> payoffs.mean(), payoffs.std(ddof<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> np.sqrt(n)              <span class="co"># step 4</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>price, se <span class="op">=</span> mc_call(<span class="dv">100_000</span>, np.random.default_rng(<span class="dv">4</span>))</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Monte Carlo price: </span><span class="sc">{</span>price<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"95 % interval:     [</span><span class="sc">{</span>price <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> se<span class="sc">:.3f}</span><span class="ss">, </span><span class="sc">{</span>price <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> se<span class="sc">:.3f}</span><span class="ss">]"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Monte Carlo price: 9.453
+95 % interval:     [9.366, 9.540]</code></pre>
+</div>
+</div>
+<p>With 100 000 draws, we obtain a price of 9.453 and a 95 % interval of [9.366, 9.540].</p>
+<div class="theorem callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Checking against Black-Scholes
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>For this contract, a closed formula exists:</p>
+<p><span class="math display">\[
+C = S_0 \, \Phi(d_1) - K e^{-rT} \Phi(d_2), \quad
+d_1 = \frac{\ln(S_0/K) + (r + \sigma^2/2)T}{\sigma\sqrt{T}}, \quad
+d_2 = d_1 - \sigma\sqrt{T},
+\]</span></p>
+<p>where <span class="math inline">\(\Phi\)</span> is the cumulative distribution function of the standard normal law. We compute it and track our estimate as <span class="math inline">\(N\)</span> grows.</p>
+<div id="cell-fig-call-convergence" class="cell" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>d1 <span class="op">=</span> (np.log(S0 <span class="op">/</span> K) <span class="op">+</span> (r <span class="op">+</span> sigma<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> <span class="dv">2</span>) <span class="op">*</span> T) <span class="op">/</span> (sigma <span class="op">*</span> np.sqrt(T))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>d2 <span class="op">=</span> d1 <span class="op">-</span> sigma <span class="op">*</span> np.sqrt(T)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>bs_price <span class="op">=</span> S0 <span class="op">*</span> norm.cdf(d1) <span class="op">-</span> K <span class="op">*</span> np.exp(<span class="op">-</span>r <span class="op">*</span> T) <span class="op">*</span> norm.cdf(d2)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Black-Scholes price: </span><span class="sc">{</span>bs_price<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">5</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>Z <span class="op">=</span> rng.standard_normal(<span class="dv">300_000</span>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ST <span class="op">=</span> S0 <span class="op">*</span> np.exp((r <span class="op">-</span> sigma<span class="op">**</span><span class="dv">2</span> <span class="op">/</span> <span class="dv">2</span>) <span class="op">*</span> T <span class="op">+</span> sigma <span class="op">*</span> np.sqrt(T) <span class="op">*</span> Z)</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>payoffs <span class="op">=</span> np.exp(<span class="op">-</span>r <span class="op">*</span> T) <span class="op">*</span> np.maximum(ST <span class="op">-</span> K, <span class="dv">0</span>)</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>ns <span class="op">=</span> np.unique(np.logspace(<span class="dv">2</span>, np.log10(<span class="bu">len</span>(payoffs)), <span class="dv">60</span>).astype(<span class="bu">int</span>))</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>means <span class="op">=</span> np.array([payoffs[:n].mean() <span class="cf">for</span> n <span class="kw">in</span> ns])</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>ses <span class="op">=</span> np.array([payoffs[:n].std(ddof<span class="op">=</span><span class="dv">1</span>) <span class="op">/</span> np.sqrt(n) <span class="cf">for</span> n <span class="kw">in</span> ns])</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>ax.fill_between(ns, means <span class="op">-</span> <span class="fl">1.96</span> <span class="op">*</span> ses, means <span class="op">+</span> <span class="fl">1.96</span> <span class="op">*</span> ses,</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>                color<span class="op">=</span>BLUE, alpha<span class="op">=</span><span class="fl">0.2</span>, label<span class="op">=</span><span class="st">"95 </span><span class="sc">% c</span><span class="st">onfidence band"</span>)</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>ax.plot(ns, means, color<span class="op">=</span>BLUE, lw<span class="op">=</span><span class="fl">1.5</span>, label<span class="op">=</span><span class="st">"Monte Carlo price"</span>)</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>ax.axhline(bs_price, color<span class="op">=</span>ORANGE, ls<span class="op">=</span><span class="st">"--"</span>, label<span class="op">=</span><span class="st">"Black-Scholes price"</span>)</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Number of draws N"</span>)</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Call price"</span>)</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>ax.legend()</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Black-Scholes price: 9.413</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-call-convergence" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-call-convergence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="monte-carlo_files/figure-html/fig-call-convergence-output-2.png" class="img-fluid figure-img">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-call-convergence-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Monte Carlo price of the call and its 95 % confidence band as the number of draws grows. The dashed line marks the Black-Scholes price.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The Black-Scholes formula gives 9.413. This value lies inside our interval. <a href="#fig-call-convergence" class="quarto-xref">Figure&nbsp;4</a> shows the band narrowing around it as <span class="math inline">\(N\)</span> grows.</p>
+<p><span class="small"><em>We intentionally chose a contract with a known formula to check the method. The method itself never used the formula. Take a complex option where no closed formula exists (for example, an Asian option, whose payoff depends on the average stock price over the year), it also works. We simulate the whole price path instead of <span class="math inline">\(S_T\)</span> alone, change the payoff line, and the rest of the code stays the same.</em></span></p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="conclusion" class="level2">
+<h2 class="anchored" data-anchor-id="conclusion">Conclusion</h2>
+<p>We asked how an average of random draws can give a reliable value for a quantity we cannot compute. Three results answer this question. First, we write the quantity as an expectation: a share of votes, an area, an option price. Second, the law of large numbers guarantees that the empirical mean converges to this expectation. Third, the standard deviation measures the error, <span class="math inline">\(\sigma_X / \sqrt{N}\)</span>, and the central limit theorem gives the shape and a confidence interval from the same draws.</p>
+<p>It is important to highlight that Monte Carlo is a method, not a formula. It does not give a price in one line. It gives a recipe: draw, compute, average. The recipe works for any quantity that can be written as an expectation, even when no formula exists. The method has however some limits:</p>
+<ul>
+<li><strong>Slow convergence.</strong> The error decreases as <span class="math inline">\(1/\sqrt{N}\)</span>. Each extra decimal of precision costs a hundred times more draws.</li>
+<li><strong>Quality of randomness.</strong> Computers produce pseudo-random numbers, and a biased sample gives a biased answer, whatever its size. Interviewing only our friends remains a mistake at any scale.</li>
+</ul>
+<p>Moreover, Monte Carlo computes the expectation under the model we give it. If the model is wrong, that is, if the law of the random variable is wrong, the answer is wrong too. For example, if Black-Scholes describes the stock poorly, we obtain a precise answer to the wrong question.</p>
+<p>This article opens a direction for an upcoming article on <strong>variance reduction techniques</strong> that are used to reduce the error without necessarily increasing the number of draws, and therefore improve the efficiency of Monte Carlo.</p>
+<p>Our class vote broke every rule of a real election. Its arithmetic, however, now prices options.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const main = document.querySelector("main#quarto-document-content");
+  if (!main) return;
+
+  const skip = document.createElement("a");
+  skip.className = "journal-skip";
+  skip.href = "#quarto-document-content";
+  skip.textContent = "Skip to content";
+  main.tabIndex = -1;
+  document.body.prepend(skip);
+
+  const title = main.querySelector("#title-block-header");
+  const links = document.querySelector("#TOC > ul");
+  if (title && links && links.querySelectorAll("a").length > 2) {
+    const contents = document.createElement("details");
+    contents.className = "journal-mobile-toc";
+    const summary = document.createElement("summary");
+    summary.textContent = "On this page";
+    contents.append(summary);
+    const list = links.cloneNode(true);
+    list.querySelectorAll("[id], [class], [data-scroll-target]").forEach((element) => {
+      element.removeAttribute("id");
+      element.removeAttribute("class");
+      element.removeAttribute("data-scroll-target");
+    });
+    contents.append(list);
+    title.after(contents);
+  }
+
+  const categoryControls = document.querySelectorAll(
+    ".quarto-listing-category .category, .quarto-listing .listing-category[onclick]"
+  );
+  categoryControls.forEach((control) => {
+    control.tabIndex = 0;
+    control.setAttribute("role", "button");
+    control.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        control.click();
+      }
+    });
+  });
+
+  // Preserve table semantics and confine horizontal scrolling to the figure or table.
+  main.querySelectorAll("table").forEach((table) => {
+    if (table.closest(".table-responsive, .html-widget, .quarto-listing")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-responsive";
+    table.before(wrapper);
+    wrapper.append(table);
+  });
+
+  if ("ResizeObserver" in window) {
+    const scrollRegions = new ResizeObserver((entries) => {
+      entries.forEach(({ target }) => {
+        if (target.scrollWidth > target.clientWidth + 1) {
+          target.tabIndex = 0;
+        } else {
+          target.removeAttribute("tabindex");
+        }
+      });
+    });
+    main.querySelectorAll(".math.display, .table-responsive, pre").forEach((region) => {
+      scrollRegions.observe(region);
+      if (region.matches(".math.display")) {
+        region.setAttribute("role", "group");
+        region.setAttribute("aria-label", "Equation");
+      }
+    });
+  }
+
+  const archive = document.querySelector("#quarto-header a.nav-link[href$='/posts.html']");
+  if (!archive) return;
+  const root = new URL("./", archive.href);
+  const path = location.pathname.slice(root.pathname.length);
+  const section = /^(posts\/|notes\.html$)/.test(path) ? "posts"
+    : /^(browse\/|glossary[/.])/.test(path) ? "topics"
+    : path === "publications.html" ? "research"
+    : path === "now.html" ? "about" : null;
+  if (section && !document.querySelector("#quarto-header .nav-link[aria-current]")) {
+    const sectionLink = document.querySelector('#quarto-header a.nav-link[href$="/' + section + '.html"]');
+    if (sectionLink) sectionLink.setAttribute("aria-current", "location");
+  }
+});
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp("https:\/\/cheryl-kdio\.github\.io");
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          if (link.getAttribute("rel") === null) {
+            link.setAttribute("rel", "noopener");
+          }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../../../posts/finance/derivatives/numerical-methods/european-options.html" class="pagination-link" aria-label="Finite difference Methods for European Options">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Finite difference Methods for European Options</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p><a href="../../../../about.html">Cheryl Kouadio</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="mailto:cheryl.s.kouadio@gmail.com">
+<p>Email</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://github.com/cheryl-kdio">
+<p>GitHub</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.linkedin.com/in/cheryl-kouadio-251815206/">
+<p>LinkedIn</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="../../../../posts.xml">
+<p>RSS</p>
+</a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
