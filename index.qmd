@@ -11,7 +11,7 @@ listing:
   - id: latest-articles
     contents: posts
     sort: "date desc"
-    max-items: 5
+    max-items: 2
     fields: [title, description, date]
     type: default
     exclude:
@@ -37,6 +37,14 @@ Research notes, essays and computational explorations by Cheryl Kouadio.
 ![](files/images/koala-statisticien.svg){.journal-hero-art}
 
 :::
+
+
+## Latest Articles {.journal-section}
+
+::: {#latest-articles}
+:::
+
+[Browse the writing archive](posts.qmd){.journal-link}
 
 ## Featured Writing {.journal-section}
 
@@ -132,13 +140,6 @@ An empirical reconstruction of a zero-coupon yield curve, followed by Hull–Whi
 
 :::
 
-
-## Latest Articles {.journal-section}
-
-::: {#latest-articles}
-:::
-
-[Browse the writing archive](posts.qmd){.journal-link}
 
 ## About the Author {.journal-section}
 
