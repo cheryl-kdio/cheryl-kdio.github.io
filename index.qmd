@@ -38,15 +38,33 @@ Research notes, essays and computational explorations by Cheryl Kouadio.
 
 :::
 
+## Explore by topic {.journal-section}
 
-## Latest Articles {.journal-section}
+::: {.journal-topic-index}
+
+[Quantitative Finance](topics.qmd#quantitative-finance)
+
+[Probability](topics.qmd#probability)
+
+[Statistics](topics.qmd#statistics)
+
+[Mathematical Foundations](topics.qmd#mathematical-foundations)
+
+[Numerical Methods](topics.qmd#numerical-methods)
+
+[Stochastic Processes](topics.qmd#stochastic-processes)
+
+:::
+
+
+## Latest articles {.journal-section}
 
 ::: {#latest-articles}
 :::
 
 [Browse the writing archive](posts.qmd){.journal-link}
 
-## Featured Writing {.journal-section}
+## Featured writing {.journal-section}
 
 ::: {.journal-feature}
 
@@ -66,7 +84,7 @@ From zero-coupon bonds and the term structure to forward rates and the derivativ
 
 :::
 
-## Selected Writings {.journal-section}
+## Selected writings {.journal-section}
 
 ::: {.journal-grid}
 
@@ -102,7 +120,7 @@ An exploration of volatility calibration under the Black–Scholes model.
 
 :::
 
-## Research Highlights {.journal-section}
+## Research highlights {.journal-section}
 
 ::: {.journal-feature .journal-research-feature}
 
@@ -122,26 +140,8 @@ An empirical reconstruction of a zero-coupon yield curve, followed by Hull–Whi
 
 :::
 
-## Explore by Topic {.journal-section}
 
-::: {.journal-topic-index}
-
-[Quantitative Finance](topics.qmd#quantitative-finance)
-
-[Probability](topics.qmd#probability)
-
-[Statistics](topics.qmd#statistics)
-
-[Mathematical Foundations](topics.qmd#mathematical-foundations)
-
-[Numerical Methods](topics.qmd#numerical-methods)
-
-[Stochastic Processes](topics.qmd#stochastic-processes)
-
-:::
-
-
-## About the Author {.journal-section}
+## About the author {.journal-section}
 
 :::: {.journal-author}
 
