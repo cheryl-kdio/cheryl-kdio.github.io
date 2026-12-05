@@ -7,6 +7,15 @@ toc: false
 anchor-sections: false
 sidebar: false
 page-layout: full
+listing:
+  - id: latest-articles
+    contents: posts
+    sort: "date desc"
+    max-items: 5
+    fields: [title, description, date]
+    type: default
+    exclude:
+      draft: true
 ---
 
 ::::: {.journal-home}
@@ -85,8 +94,6 @@ An exploration of volatility calibration under the Black–Scholes model.
 
 :::
 
-[Browse the writing archive](posts.qmd){.journal-link}
-
 ## Research Highlights {.journal-section}
 
 ::: {.journal-feature .journal-research-feature}
@@ -124,6 +131,14 @@ An empirical reconstruction of a zero-coupon yield curve, followed by Hull–Whi
 [Stochastic Processes](topics.qmd#stochastic-processes)
 
 :::
+
+
+## Latest Articles {.journal-section}
+
+::: {#latest-articles}
+:::
+
+[Browse the writing archive](posts.qmd){.journal-link}
 
 ## About the Author {.journal-section}
 
