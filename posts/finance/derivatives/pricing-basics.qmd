@@ -185,7 +185,7 @@ The framework rests on assumptions that real markets only approximate:
 - **Frictionless trading.** We assumed no transaction costs, unlimited borrowing at the rate $r$ and free short selling.
 - **Model risk.** The price depends on the model of the underlying. In our example, the values 120 and 90 determine the price; in continuous time, the volatility plays this role.
 
-This article opens two directions. When we let the number of periods of the binomial model grow, the price converges to the Black-Scholes formula. When the expectation has no closed formula, we compute it by simulation with the [Monte Carlo method]{\posts/finance/derivatives/numerical-methods/monte-carlo.qmd}.
+This article opens two directions. When we let the number of periods of the binomial model grow, the price converges to the Black-Scholes formula. When the expectation has no closed formula, we compute it by simulation with the [Monte Carlo method](./numerical-methods/monte-carlo.qmd).
 
 <!-- ---
 title: "Basics of Derivative Pricing"
