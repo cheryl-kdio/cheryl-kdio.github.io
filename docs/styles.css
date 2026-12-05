@@ -57,7 +57,8 @@ a { text-underline-offset: .21em; transition: color 140ms ease, background-color
 }
 
 .navbar .navbar-container, .navbar .container-fluid { max-width: var(--journal-width); margin-inline: auto; padding-inline: 0; }
-.navbar .navbar-brand { color: var(--journal-ink); font-family: var(--journal-serif); font-size: 1.25rem; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
+.navbar .navbar-brand { color: var(--journal-ink); font-family: var(--journal-serif); font-size: 1.25rem; font-weight: 700; letter-spacing: .075em; }
+.navbar .navbar-brand img { width: 2rem; height: 2rem; margin-inline-end: .55rem; object-fit: contain; }
 .navbar .navbar-nav { gap: .15rem .75rem; }
 .navbar .navbar-nav .nav-link { color: var(--journal-ink); font-size: .875rem; font-weight: 500; }
 .navbar .navbar-nav .nav-link:hover,
@@ -204,7 +205,39 @@ main.content :is(.definition, .theorem, .proposition, .lemma, .proof, .remark, .
   background: var(--journal-surface);
 }
 main.content :is(.proof, .remark):not(section) { border-inline-start-color: var(--journal-navy); }
-
+main.content .theorem:not(section) {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--journal-rule);
+  border-inline-start: 3px solid var(--journal-accent);
+  background: var(--journal-surface);
+  font-family: var(--journal-serif);
+}
+main.content .theorem:not(section) > .theorem-title {
+  margin: 0 0 .65rem;
+  color: var(--journal-accent);
+  font: 600 1.05rem/1.35 var(--journal-serif);
+}
+main.content .theorem:not(section) > :last-child { margin-bottom: 0; }
+main.content .callout.theorem {
+  margin-block: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--journal-rule);
+  border-inline-start: 3px solid var(--journal-accent);
+  border-radius: 0;
+  background: var(--journal-surface);
+}
+main.content .callout.theorem .callout-header {
+  padding: .8rem 1.25rem;
+  color: var(--journal-accent);
+  background: var(--journal-tint);
+}
+main.content .callout.theorem .callout-title-container {
+  font: 600 1.05rem/1.35 var(--journal-serif);
+}
+main.content .callout.theorem .callout-body {
+  padding: 1rem 1.25rem;
+  font-family: var(--journal-serif);
+}
 nav.page-navigation { border-top: 1px solid var(--journal-rule); }
 .nav-footer { max-width: var(--journal-width); margin-inline: auto; padding: 1.15rem var(--journal-gutter); }
 .nav-footer a { color: var(--journal-muted); }
@@ -237,4 +270,60 @@ nav.page-navigation { border-top: 1px solid var(--journal-rule); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/* Botanical theme layer; remove this block to revert the palette and accents. */
+:root {
+  --journal-paper: #faf8f3;
+  --journal-surface: #fffefa;
+  --journal-ink: #292d27;
+  --journal-muted: #6d726a;
+  --journal-rule: #e2e3da;
+  --journal-accent: #5b7258;
+  --journal-navy: #3d5147;
+  --journal-tint: #eef1ea;
+  --journal-flower: #b87d84;
+  --bs-link-color-rgb: 91, 114, 88;
+  --bs-link-hover-color-rgb: 61, 81, 71;
+}
+
+a {
+  color: var(--journal-accent);
+}
+
+a:hover {
+  color: var(--journal-navy);
+}
+
+.journal-kicker::before {
+  content: "✿";
+  display: inline-block;
+  margin-inline-end: .45rem;
+  color: var(--journal-flower);
+  font-size: .9em;
+}
+
+.journal-home h2.journal-section::before {
+  content: "✿";
+  display: inline-block;
+  margin-inline-end: .55rem;
+  color: var(--journal-flower);
+  font-size: .72em;
+  vertical-align: .08em;
+}
+
+.journal-research-feature {
+  background: var(--journal-tint);
+  border-color: #dce4d9;
+}
+
+.quarto-listing .quarto-post {
+  padding-inline: .85rem;
+  border-inline-start: 2px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.quarto-listing .quarto-post:hover {
+  background: var(--journal-tint);
+  border-inline-start-color: var(--journal-flower);
 }

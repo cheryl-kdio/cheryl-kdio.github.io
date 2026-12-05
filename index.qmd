@@ -1,7 +1,7 @@
 ---
 description: "Research notes, essays and computational explorations in mathematics, statistics and quantitative finance by Cheryl Kouadio."
-pagetitle: "A personal research journal"
-image: files/images/density-study.svg
+pagetitle: "Cheryl Kouadio"
+image: files/images/chopper_x_koala.png
 page-navigation: false
 toc: false
 anchor-sections: false
@@ -17,7 +17,7 @@ page-layout: full
 
 [Mathematics · Statistics · Quantitative Finance]{.journal-kicker}
 
-# A personal research journal {.journal-display}
+# Cheryl Kouadio {.journal-display}
 
 [Exploring mathematics, uncertainty and financial systems.]{.journal-deck}
 
@@ -25,7 +25,7 @@ Research notes, essays and computational explorations by Cheryl Kouadio.
 
 :::
 
-![](files/images/density-study.svg){.journal-hero-art fig-alt="Gaussian density curves with increasing standard deviation, shown in an oblique projection."}
+![](files/images/koala-statisticien.svg){.journal-hero-art}
 
 :::
 

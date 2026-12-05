@@ -1,10 +1,388 @@
 ---
-title: "Titre"
-subtitle: "Sous-titre"
-author : "Cheryl KOUADIO"
-description: "Résumé"
-date: 2026-11-22
-categories: [type]
-draft: true
+title: "Monte Carlo: from a show of hands to option pricing"
+subtitle: "How averaging random draws computes what we cannot calculate"
+author: "Cheryl KOUADIO"
+date: last-modified
+categories: [probability, finance, python]
+# draft: true
+jupyter: python3
+execute:
+  echo: true
 ---
 
+## Introduction
+
+Back in high school, we chose our class representative by a show of hands. No secret ballot, no envelopes: thirty arms in the air and a teacher counting them. The process broke every rule of a real election. It also taught us an idea that quantitative finance uses every day. Here is the idea. We give every student a card: a 1 for a vote for Pauliane, a 0 otherwise. We add up the cards and divide by the number of students. We get Pauliane's share of the vote. A percentage is the **mean** of a pile of zeros and ones.
+
+Now the school grows to ten thousand students. Collecting every card takes a week. So we pick four hundred students at random and average their cards only. We do not get the exact answer. We get close, and the size of our error follows rules we can compute. This is the **Monte Carlo method**: we estimate a quantity by averaging random draws.
+
+Finance needs this method because many prices are averages. The price of an option is the average of its future payoffs, brought back to today. For simple contracts, a formula gives this average. For most contracts traded in practice, no formula exists.
+
+This leads to our question: **how can an average of random draws give a reliable value for a quantity we cannot compute directly, and how is it used in the real world?**
+We answer in three steps. First, we define the tools: random variable, expectation and law of large numbers. Second, we measure the error of the method with the central limit theorem. Third, we price a European call option and compare our estimate with the Black-Scholes formula.
+
+```{python}
+#| label: setup
+#| code-fold: true
+#| echo: false
+#| code-summary: "Imports and plot style"
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.stats import norm
+
+plt.rcParams.update({
+    "figure.figsize": (7, 4),
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "grid.alpha": 0.3,
+})
+BLUE, ORANGE, GREY = "#2b6cb0", "#dd6b20", "#718096"
+```
+
+## 1. The tools: random variable, expectation, law of large numbers
+
+Monte Carlo, as said in the introduction, is a method for estimating the average of a random variable. Whenever a quantity can be written as an average, whether it is a vote, an area or an integral nobody knows how to solve, we don't have to compute it exactly. We can draw random examples, take their mean, and let the law of large numbers do the rest.
+The key words here are "random variable", "average" and "law of large numbers". Let's break them down.
+<!-- 
+Whenever a quantity can be written as an average, whether it is a vote, an area or an integral nobody knows how to solve, we don't have to compute it exactly. We can draw random examples, take their mean, and let the law of large numbers do the rest. Of course, there is a catch, and I should be honest about it: the samples must really be random. Ask only your friends, and your "estimate" will tell you more about your friends than about the school. 
+-->
+
+### 1.1 A random variable turns an outcome into a number
+
+A random variable is a function that assigns a number to each outcome of a random experiment. In our vote, the experiment is "pick a student at random to elect their candidate". In our case, we are interested in whether a student votes for Pauliane, so we define $X = 1$ if this student votes for Pauliane and $X = 0$ otherwise.
+
+The **law** of $X$, also called its **probability distribution** $\mathbb{P}_X$, gives the probability of each value. If a proportion $p$ of the school votes for Pauliane:
+
+$$
+P(X = 1) = p, \qquad P(X = 0) = 1 - p.
+$$
+
+[*For the curious, probabilists call this a Bernoulli law with parameter $p$.*]{.small}
+
+### 1.2 Expectation and empirical mean: two different objects
+
+The word "average" hides two objects. We separate them, because Monte Carlo lives in the gap between them.
+
+The **expectation** $E[X]$ is a property of the **law**. For a discrete random variable, meaning a variable that takes a countable set of values $x_1, x_2, \ldots$, we weight each value by its probability:
+
+$$
+E[X] = \sum_{i} x_i \, P(X = x_i).
+$$
+
+For our vote, $E[X] = 1 \cdot p + 0 \cdot (1-p) = p$. The expectation equals Pauliane's true share. It is a fixed number, and we do not know it.
+
+The **empirical mean** is a property of a **sample**. We draw $N$ students $X_1, X_2, \ldots, X_N$. Each draw follows the law of $X$ and does not depend on the others: the draws are therefore *independent and identically distributed* (i.i.d.). We compute
+
+$$
+\bar{X}_N = \frac{1}{N} \sum_{i=1}^{N} X_i.
+$$
+
+The empirical mean is random: another sample gives another value. Monte Carlo uses $\bar{X}_N$, which we can compute, to estimate $E[X]$, which we cannot.
+
+Let's run the poll. We set Pauliane's true share at $p=52\%$ in a school of 10 000 students, and we ask 400 of them.
+
+```{python}
+#| label: poll
+# True share of the vote
+p_true = 0.52
+school = np.zeros(10_000)
+school[:5_200] = 1                      # 5 200 out of 10 000 cards with a 1
+
+# Draw 400 students at random and compute the empirical mean
+rng = np.random.default_rng(1)
+sample = rng.choice(school, size=400)   # 400 students drawn at random
+print(f"Poll estimate: {sample.mean():.1%}   True share: {p_true:.0%}")
+```
+
+Our poll gives 51.5 %. We are close to 52 %. This is not exact and we have a discrepancy of 0.5 points. 
+
+### 1.3 The law of large numbers: the empirical mean settles down
+
+The law of large numbers is a theorem that states that the empirical mean of i.i.d. draws/sample converges to the expectation, provided this expectation exists, i.e. the random variable is integrable. In mathematical alphabet, we write it as follows.
+
+:::{ .theorem}
+<p class="theorem-title">Theorem: Law of large numbers</p>
+
+If $X_1, X_2, \ldots$ are i.i.d. with $E[|X|] < \infty$ and expectation $E[X]$, then, almost surely,
+$$
+\bar{X}_N = \frac{1}{N} \sum_{i=1}^{N} X_i \xrightarrow[N \to \infty]{\text{a.s.}} E[X].
+$$
+:::
+
+Let's watch it happen. We interview students one by one and track the running mean.
+
+```{python}
+#| label: fig-running-mean
+#| fig-cap: "Running mean of the poll as we interview more students. The dashed line marks the true share."
+rng = np.random.default_rng(7)
+draws = rng.binomial(1, p_true, size=5_000) # Total of 5 000 students drawn
+running_mean = np.cumsum(draws) / np.arange(1, len(draws) + 1) # running mean of the draws
+
+fig, ax = plt.subplots()
+ax.plot(running_mean, color=BLUE, lw=1.5, label="Empirical mean")
+ax.axhline(p_true, color=ORANGE, ls="--", label="True share (52 %)")
+ax.set_xlabel("Number of students interviewed")
+ax.set_ylabel("Estimated share")
+ax.set_ylim(0.3, 0.8)
+ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda y, _: f"{y:.0%}"))
+ax.legend()
+plt.show()
+```
+
+@fig-running-mean shows two phases. At first, each new student moves the mean a lot. After a few thousand students, the mean barely moves and stays near 52 %.
+
+This is the behaviour we expect from the law of large numbers. The empirical mean settles down around the true expectation.
+However, it says nothing about the distance to the truth, i.e. the **error**, after $N$ draws. A second theorem answers that question.
+
+*Of course, there is a catch to get the law of large numbers to work, and we should be honest about it: the samples must really be random. Ask only your friends, and your "estimate" will tell you more about your friends than about the school.*
+
+## 2. How large is the error?
+
+### 2.1 The standard deviation property measures the error
+To quantify how far we are from the true value of the expectation, we refer to something which measures the distance between the estimate and the truth.
+For a random variable, the property that measures it is the **standard deviation**:
+$$
+\sigma_X = \sqrt{Var(X)},
+$$
+with $Var(X) = E[(X - E[X])^2]$.
+
+To empirically measure the standard deviation, we draw $N$ values of $X$, compute their mean $\bar{X}_N$, and compute the standard deviation of the draws:
+$$
+\hat{\sigma}_X = \sqrt{\frac{1}{N-1} \sum_{i=1}^{N} (X_i - \bar{X}_N)^2}.
+$$
+
+For our case, we are interested in the standard deviation of the empirical mean $\bar{X}_N$. We call this standard deviation the **standard error** of the estimate. It is given by the formula
+$$
+\frac{\sigma_X}{\sqrt{N}},
+$$
+where $\sigma_X$ is the standard deviation of the random variable $X$ and $N$ is the number of draws. By independence of the draws, $Var(\bar{X}_N) = \frac{1}{N^2} \sum_{i=1}^{N} Var(X_i) = \frac{\sigma_X^2}{N}$, hence the square root.
+For our vote, $\sigma_X^2 = p(1-p)$, so the standard error equals $\sqrt{0.52 \times 0.48 / 400} \approx 2.5\ \%$.
+
+
+:::{ .theorem}
+<p class="theorem-title">The price of precision : $1/\sqrt{N}$.</p>
+The standard error decreases as $1/\sqrt{N}$. To halve the error, we need four times more draws. To divide it by ten, we need a hundred times more.
+:::
+
+<!-- 
+```{python}
+#| label: fig-error-rate
+#| fig-cap: "Standard error of the poll as a function of sample size, on a log-log scale. The slope equals -1/2."
+sizes = np.array([100, 300, 1_000, 3_000, 10_000, 30_000, 100_000])
+rng = np.random.default_rng(3)
+observed = [np.std(rng.binomial(n, p_true, size=1_000) / n) for n in sizes]
+theory = np.sqrt(p_true * (1 - p_true) / sizes)
+
+fig, ax = plt.subplots()
+ax.loglog(sizes, theory, color=ORANGE, lw=2, label=r"Theory: $\sigma_X/\sqrt{N}$")
+ax.loglog(sizes, observed, "o", color=BLUE, label="Observed (1 000 polls per size)")
+ax.set_xlabel("Sample size N")
+ax.set_ylabel("Standard error")
+ax.legend()
+plt.show()
+```
+
+On a log-log scale, the error follows a line of slope $-1/2$ (@fig-error-rate). This rate does not depend on the dimension of the problem. It makes Monte Carlo both robust and slow; we return to this point in the conclusion. 
+-->
+
+### 2.2 The central limit theorem gives the shape of the error
+
+#### 2.2.1 The error is normally distributed
+We repeat our 400-student poll 10 000 times and plot the 10 000 estimates.
+
+```{python}
+#| label: fig-clt
+#| fig-cap: "10 000 polls of 400 students each. The orange curve is the normal law predicted by the central limit theorem."
+N = 400
+rng = np.random.default_rng(2)
+estimates = rng.binomial(N, p_true, size=10_000) / N
+
+std_error = np.sqrt(p_true * (1 - p_true) / N)
+grid = np.linspace(0.42, 0.62, 300)
+
+fig, ax = plt.subplots()
+ax.hist(estimates, bins=np.arange(0.4, 0.64, 1 / N), density=True,
+        color=BLUE, alpha=0.6, label="Poll estimates")
+ax.plot(grid, norm.pdf(grid, p_true, std_error), color=ORANGE, lw=2,
+        label="Normal law (CLT)")
+ax.axvline(p_true, color=GREY, ls="--")
+ax.set_xlabel("Estimated share")
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x:.0%}"))
+ax.set_yticks([])
+ax.legend()
+plt.show()
+
+print(f"Standard error (theory): {std_error:.2%}")
+print(f"Polls within 5 points of the truth: {np.mean(abs(estimates - p_true) <= 0.05):.1%}")
+```
+
+The estimates form a bell curve centred on 52 %. The **central limit theorem** explains this shape.
+
+:::{ .theorem}
+<p class="theorem-title">Theorem: Central limit theorem</p>
+If $X_1, X_2, \ldots$ are i.i.d. samples from a random variable $X$ with expectation $E[X]$ and standard deviation $\sigma_X$, then for large $N$
+$$
+\frac{\bar{X}_N - E[X]}{\sigma_X / \sqrt{N}} \approx \mathcal{N}(0, 1),
+$$
+
+with $Var(\bar{X}_N) = \sigma_X^2 / N$.
+
+[*It is read as follows: for large $N$, $\bar{X}_N$ follows approximately a normal law with mean $E[X]$ and standard deviation $\frac{\sigma_X}{\sqrt{N}}$. For the curious, the theorem implicitly requires $E[X^2] < \infty$.*]{.small}
+:::
+
+#### 2.2.2 From standard error to confidence interval
+
+It is (or should be) common knowledge that a normal variable lands within 1.96 standard deviations of its mean 95 % of the time. We deduce a 95 % confidence interval for $E[X]$:
+
+$$
+\left[\, \bar{X}_N - 1.96 \, \frac{\hat{\sigma}_X}{\sqrt{N}} \; , \; \bar{X}_N + 1.96 \, \frac{\hat{\sigma}_X}{\sqrt{N}} \,\right],
+$$
+
+where $\hat{\sigma}_X$ is the standard deviation of the sample. We estimate $\sigma_X$ from the same draws: the method measures its own error.
+
+For 400 students, the margin equals $1.96 \times 2.5\ \% \approx 5$ points. The simulation confirms it: 95 % of our polls land within 5 points of the truth. A poll of 400 people is precise to about $\pm$ 5 points, not $\pm$ 2.
+
+## 3. A general recipe: Monte Carlo (from votes to integrals to prices)
+
+### 3.1 An integral is an expectation
+The vote trick works beyond votes. Let $U$ follow a uniform law on $[0, 1]$. Then $E[f(U)] = \int_0^1 f(u)\, du$. To compute an integral, we draw values of $U$, apply $f$ and average.
+
+Let's estimate $\pi$. We throw points uniformly in the unit square. A point lands in the quarter disc of radius 1 with probability $\pi/4$, the area of the quarter disc. We set $X = 1$ when the point lands inside: we are back to a vote. Then $\pi = 4\,E[X]$.
+
+```{python}
+#| label: fig-pi
+#| fig-cap: "2 000 random points in the unit square. The proportion of orange points estimates π/4."
+rng = np.random.default_rng(3)
+points = rng.random((1_000_000, 2))
+inside = (points ** 2).sum(axis=1) <= 1
+
+pi_hat = 4 * inside.mean()
+pi_se = 4 * inside.std() / np.sqrt(len(inside))
+print(f"Estimate: {pi_hat:.4f} ± {1.96 * pi_se:.4f}   True value: {np.pi:.4f}")
+
+show = points[:2_000]
+fig, ax = plt.subplots(figsize=(4.5, 4.5))
+ax.scatter(*show[inside[:2_000]].T, s=4, color=ORANGE, label="Inside")
+ax.scatter(*show[~inside[:2_000]].T, s=4, color=BLUE, label="Outside")
+t = np.linspace(0, np.pi / 2, 200)
+ax.plot(np.cos(t), np.sin(t), color="black", lw=1)
+ax.set_aspect("equal")
+ax.grid(False)
+ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
+plt.show()
+```
+
+With one million points, we obtain 3.1405 with a margin of ±0.0032. The true value, 3.1416, lies inside the interval.
+
+### 3.2 An option price is an expectation
+
+A European call gives its holder the right to buy a stock at a fixed price $K$, the **strike**, on a fixed date $T$, the **maturity**. At maturity, the holder exercises only if the stock price $S_T$ exceeds $K$. The payoff equals
+
+$$
+(S_T - K)^+ = \max(S_T - K, \, 0).
+$$
+
+If the stock ends at 120 and the strike equals 100, the payoff equals 20. If the stock ends at 90, the payoff equals 0.
+
+Pricing theory shows that the price today equals the discounted expectation of the payoff, computed under a probability called **risk-neutral**:
+
+$$
+C = e^{-rT} \, E\big[(S_T - K)^+\big],
+$$
+
+where $r$ is the risk-free interest rate. We accept this result here; its justification, the absence of arbitrage, deserves its [own article](/posts/finance/derivatives/pricing-basics.qmd). The price is an expectation, so Monte Carlo applies.
+
+We still need a model for $S_T$. The Black-Scholes model assumes
+
+$$
+S_T = S_0 \exp\!\Big( \big(r - \tfrac{\sigma^2}{2}\big) T + \sigma \sqrt{T} \, Z \Big), \qquad Z \sim \mathcal{N}(0, 1),
+$$
+
+where $S_0$ is today's price and $\sigma$ is the **volatility** of the stock. The recipe has four steps:
+
+1. Draw $N$ values of $Z$.
+2. Compute $N$ final prices $S_T$.
+3. Compute the $N$ payoffs.
+4. Average them and discount.
+
+We take $S_0 = 100$, $K = 100$, $r = 3\ \%$, $\sigma = 20\ \%$ and $T = 1$ year.
+
+```{python}
+#| label: mc-call
+S0, K, r, sigma, T = 100, 100, 0.03, 0.20, 1.0
+
+def mc_call(n, rng):
+    """Monte Carlo price of a European call, with its standard error."""
+    Z = rng.standard_normal(n)                                           # step 1
+    ST = S0 * np.exp((r - sigma**2 / 2) * T + sigma * np.sqrt(T) * Z)    # step 2
+    payoffs = np.exp(-r * T) * np.maximum(ST - K, 0)                     # step 3
+    return payoffs.mean(), payoffs.std(ddof=1) / np.sqrt(n)              # step 4
+
+price, se = mc_call(100_000, np.random.default_rng(4))
+print(f"Monte Carlo price: {price:.3f}")
+print(f"95 % interval:     [{price - 1.96 * se:.3f}, {price + 1.96 * se:.3f}]")
+```
+
+With 100 000 draws, we obtain a price of 9.453 and a 95 % interval of [9.366, 9.540].
+
+::: {.callout-note .theorem collapse="true"}
+## Checking against Black-Scholes
+
+For this contract, a closed formula exists:
+
+$$
+C = S_0 \, \Phi(d_1) - K e^{-rT} \Phi(d_2), \quad
+d_1 = \frac{\ln(S_0/K) + (r + \sigma^2/2)T}{\sigma\sqrt{T}}, \quad
+d_2 = d_1 - \sigma\sqrt{T},
+$$
+
+where $\Phi$ is the cumulative distribution function of the standard normal law. We compute it and track our estimate as $N$ grows.
+
+```{python}
+#| label: fig-call-convergence
+#| fig-cap: "Monte Carlo price of the call and its 95 % confidence band as the number of draws grows. The dashed line marks the Black-Scholes price."
+d1 = (np.log(S0 / K) + (r + sigma**2 / 2) * T) / (sigma * np.sqrt(T))
+d2 = d1 - sigma * np.sqrt(T)
+bs_price = S0 * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
+print(f"Black-Scholes price: {bs_price:.3f}")
+
+rng = np.random.default_rng(5)
+Z = rng.standard_normal(300_000)
+ST = S0 * np.exp((r - sigma**2 / 2) * T + sigma * np.sqrt(T) * Z)
+payoffs = np.exp(-r * T) * np.maximum(ST - K, 0)
+
+ns = np.unique(np.logspace(2, np.log10(len(payoffs)), 60).astype(int))
+means = np.array([payoffs[:n].mean() for n in ns])
+ses = np.array([payoffs[:n].std(ddof=1) / np.sqrt(n) for n in ns])
+
+fig, ax = plt.subplots()
+ax.fill_between(ns, means - 1.96 * ses, means + 1.96 * ses,
+                color=BLUE, alpha=0.2, label="95 % confidence band")
+ax.plot(ns, means, color=BLUE, lw=1.5, label="Monte Carlo price")
+ax.axhline(bs_price, color=ORANGE, ls="--", label="Black-Scholes price")
+ax.set_xscale("log")
+ax.set_xlabel("Number of draws N")
+ax.set_ylabel("Call price")
+ax.legend()
+plt.show()
+```
+
+The Black-Scholes formula gives 9.413. This value lies inside our interval. @fig-call-convergence shows the band narrowing around it as $N$ grows.
+
+[*We intentionally chose a contract with a known formula to check the method. The method itself never used the formula. Take a complex option where no closed formula exists (for example, an Asian option, whose payoff depends on the average stock price over the year), it also works. We simulate the whole price path instead of $S_T$ alone, change the payoff line, and the rest of the code stays the same.*]{.small}
+:::
+
+## Conclusion
+We asked how an average of random draws can give a reliable value for a quantity we cannot compute. Three results answer this question. First, we write the quantity as an expectation: a share of votes, an area, an option price. Second, the law of large numbers guarantees that the empirical mean converges to this expectation. Third, the standard deviation measures the error, $\sigma_X / \sqrt{N}$, and the central limit theorem gives the shape and a confidence interval from the same draws.
+
+It is important to highlight that Monte Carlo is a method, not a formula. It does not give a price in one line. It gives a recipe: draw, compute, average. The recipe works for any quantity that can be written as an expectation, even when no formula exists. The method has however some limits:
+
+- **Slow convergence.** The error decreases as $1/\sqrt{N}$. Each extra decimal of precision costs a hundred times more draws.
+- **Quality of randomness.** Computers produce pseudo-random numbers, and a biased sample gives a biased answer, whatever its size. Interviewing only our friends remains a mistake at any scale.
+
+Moreover, Monte Carlo computes the expectation under the model we give it. If the model is wrong, that is, if the law of the random variable is wrong, the answer is wrong too. For example, if Black-Scholes describes the stock poorly, we obtain a precise answer to the wrong question. 
+
+This article opens a direction for an upcoming article on **variance reduction techniques** that are used to reduce the error without necessarily increasing the number of draws, and therefore improve the efficiency of Monte Carlo.
+
+Our class vote broke every rule of a real election. Its arithmetic, however, now prices options.

@@ -17,8 +17,11 @@ website:
   image: "files/profile/kouadio_profile.jpg"
   description: "Cheryl Kouadio is a graduate student in stochastic modeling and quantitative finance at Université Paris Cité. Her academic interests focus on probability theory, stochastic processes, data analysis, and financial risk modeling. She studies how rigorous statistical and mathematical methods can be applied to quantify uncertainty and support decision-making in finance and risk management."
   navbar:
+    title: "Cheryl Kouadio"
     background: light
     collapse-below: lg
+    logo: files/images/koala-statisticien.svg
+    logo-alt: "Koala statistician illustration"
     left:
       - text: Home
         href: index.qmd

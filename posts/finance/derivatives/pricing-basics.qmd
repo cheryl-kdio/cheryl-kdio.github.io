@@ -1,5 +1,194 @@
 ---
 title: "Basics of Derivative Pricing"
+subtitle: "One price for an uncertain future"
+author:
+  name: Cheryl KOUADIO
+date: last-modified
+categories: [derivatives, pricing, finance, paper, m2mo]
+format:
+  html:
+    toc: true
+aliases:
+  - /posts/m2mo/derivatives/basics_pricing.html
+---
+
+## Introduction
+
+Every day, banks sell contracts whose value depends on the future price of a stock, a currency or a barrel of oil. A client buys the right to purchase a share at 100 euros in one year. The bank must quote a price for this right today.
+
+These contracts are **derivatives**. Their payoff depends on a price we do not know yet. A natural idea is to average the possible payoffs, weighted by their probabilities. This idea raises a problem: whose probabilities? A pessimist and an optimist disagree on the chances that the stock rises. Yet the market quotes one price, and both of them trade at it.
+
+This leads to our question: **how can we assign a single price to a contract whose payoff depends on an uncertain future, without agreeing on the probabilities of that future?**
+
+We answer in four steps. First, we define a derivative and its payoff. Second, we bring future cash flows back to today with the discount factor. Third, we introduce the no-arbitrage principle and use it to replicate an option in a simple market. Fourth, we extract from this example the risk-neutral measure and the general pricing formula.
+
+## 1. What is a derivative?
+
+A derivative is a contract whose value depends on the price of another asset, the **underlying**. The underlying can be a stock, a bond, a commodity, an index or another derivative. Options and futures are the most common derivatives.
+
+The contract ends at a date $T$, the **maturity**. At that date, it pays an amount $\varepsilon_T$, the **payoff**, which depends on the price $S_T$ of the underlying. A call option gives its holder the right to buy the underlying at a fixed price $K$, the **strike**. Its payoff equals
+
+$$
+\varepsilon_T = \max(S_T - K, \, 0).
+$$
+
+If the stock ends at 120 and the strike equals 100, the holder buys at 100 a share worth 120: the payoff equals 20. If the stock ends at 90, the holder does not exercise: the payoff equals 0.
+
+The payoff is not the profit. The holder paid a price, the **premium**, to buy the option. The profit equals the payoff minus this premium. This premium is the number we want to compute.
+
+## 2. The discount factor: one euro today is not one euro tomorrow
+
+A derivative promises cash in the future. To price it today, we need the value today of a euro received later.
+
+A bank account answers this question. We deposit 1 euro at a yearly interest rate $r$. We write $\tau = T - t$ for the time, in years, between today $t$ and the maturity $T$. With simple interest, the account holds $1 + r\tau$ euros at $T$. Conversely, a euro received at $T$ is worth today
+
+$$
+\beta(t, T) = \frac{1}{1 + r\tau}.
+$$
+
+We call $\beta(t,T)$ the **discount factor**.
+
+Banks often pay interest several times a year. If the account pays interest $n$ times a year, the discount factor becomes $(1 + r\tau/n)^{-n}$. When $n$ grows, this quantity converges to
+
+$$
+\beta(t, T) = e^{-r\tau}.
+$$
+
+This is the **continuous compounding** convention. We use it from now on, because it simplifies the calculations. The two conventions give close values when $r\tau$ is small: for $r = 3\ \%$ and $\tau = 1$ year, $1/1.03 = 0.9709$ and $e^{-0.03} = 0.9704$.
+
+[*For the curious: we assume here a constant interest rate. Models with random interest rates replace $\beta(t,T)$ by a random discount factor, and the rest of the reasoning stays the same.*]{.small}
+
+## 3. The no-arbitrage principle
+
+### 3.1 An arbitrage is a free lottery ticket
+
+An **arbitrage** is a portfolio that costs nothing today, never loses money, and sometimes earns money. If $V_t$ denotes the value of the portfolio at time $t$, an arbitrage satisfies
+
+$$
+V_0 = 0, \qquad V_T \geq 0, \qquad \mathbb{P}(V_T > 0) > 0.
+$$
+
+A bank deposit is not an arbitrage: it costs 1 euro today. An arbitrage costs nothing and offers a chance of gain without any chance of loss.
+
+In a liquid market, such opportunities do not last. Traders who spot one buy the cheap asset and sell the expensive one. Their trades move the prices and close the gap. We therefore assume that the market admits **no arbitrage**.
+
+### 3.2 Same future cash flows, same price today
+
+A first consequence follows. Take two portfolios A and B that pay the same amount at $T$ in every possible state of the world. Then A and B have the same price today.
+
+Suppose A costs less than B. We buy A and sell B. We pocket the difference today. At $T$, the payoff of A covers exactly what we owe on B. This strategy is an arbitrage, so the assumption excludes it.
+
+### 3.3 Replicating a call option
+
+The law of one price gives us a method. If we build a portfolio of stock and cash that pays exactly the payoff of the option, the option must cost what this portfolio costs. We call this portfolio a **replicating portfolio**.
+
+Let's apply this method in the simplest market. The stock is worth $S_0 = 100$ today. In one year, it can take two values only: 120 if it rises, 90 if it falls. To keep the arithmetic simple, we set the interest rate to $r = 0$. We want to price a call with strike $K = 100$.
+
+| State at $T$ | Stock price $S_T$ | Call payoff $\varepsilon_T$ |
+|:-------------|:-----------------:|:---------------------------:|
+| Up           | 120               | 20                          |
+| Down         | 90                | 0                           |
+
+We build a portfolio with $\Delta$ shares and $b$ euros in the bank account. We want this portfolio to pay 20 in the up state and 0 in the down state:
+
+$$
+\begin{cases}
+120\,\Delta + b = 20, \\
+90\,\Delta + b = 0.
+\end{cases}
+$$
+
+We subtract the second equation from the first: $30\,\Delta = 20$, so $\Delta = 2/3$. We then get $b = -60$: we borrow 60 euros. Today, this portfolio costs
+
+$$
+\frac{2}{3} \times 100 - 60 \approx 6.67.
+$$
+
+The portfolio pays the same as the call in both states. By the law of one price, the call is worth **6.67 euros**.
+
+Notice what we did not use: the probability that the stock rises. Whether this probability equals 10 % or 90 %, the replicating portfolio stays the same, and so does the price. The pessimist and the optimist agree on 6.67 euros, because both can replicate the option at that cost.
+
+## 4. The risk-neutral measure
+
+### 4.1 A probability appears anyway
+
+Let's write the price of the call as a weighted average of its payoffs:
+
+$$
+6.67 = q \times 20 + (1 - q) \times 0.
+$$
+
+We find $q = 1/3$. This number looks like a probability: it lies between 0 and 1. Let's compute the average stock price at $T$ with these weights:
+
+$$
+\frac{1}{3} \times 120 + \frac{2}{3} \times 90 = 40 + 60 = 100 = S_0.
+$$
+
+Under the weights $q$ and $1 - q$, the stock earns on average exactly the interest rate, here zero. A risky asset that earns on average the risk-free rate: this is what an investor indifferent to risk would require. We call $q$ the **risk-neutral probability**.
+
+In general, if the stock moves from $S_0$ to $u S_0$ or $d S_0$, and the bank pays a rate $r$ over the period, the same calculation gives
+
+$$
+q = \frac{(1 + r) - d}{u - d}.
+$$
+
+With $u = 1.2$, $d = 0.9$ and $r = 0$, we find $q = 0.1/0.3 = 1/3$. The number $q$ lies strictly between 0 and 1 if and only if $d < 1 + r < u$. This condition is exactly the absence of arbitrage. If the stock always beats the bank ($d \geq 1 + r$), we borrow and buy the stock: we never lose and sometimes win. If the bank always beats the stock ($u \leq 1 + r$), we sell the stock short and deposit the money.
+
+### 4.2 What "risk-neutral" means, and what it does not mean
+
+The name misleads. Risk-neutral pricing does **not** assume that investors are indifferent to risk. Real investors demand a premium to hold risky assets, and the real probability $\mathbb{P}$ reflects their beliefs. The measure $\mathbb{Q}$ is a computing device: it gives the prices that a world of risk-neutral investors *would* produce, and no-arbitrage forces real prices to match them.
+
+$\mathbb{Q}$ shares one property with $\mathbb{P}$: both measures agree on which events are impossible. We say that $\mathbb{Q}$ is **equivalent** to $\mathbb{P}$. In our example, both measures give a positive probability to the up state and to the down state. They disagree only on the values of these probabilities.
+
+Under $\mathbb{Q}$, the discounted price of every traded asset is a **martingale**: its expected future value, given the information available today, equals its value today. We write $\mathcal{F}_t$ for the information available at time $t$:
+
+$$
+\mathbb{E}^{\mathbb{Q}}\left[ \beta(t,T)\, S_T \,\middle|\, \mathcal{F}_t \right] = S_t.
+$$
+
+A martingale describes a fair game: on average, we neither win nor lose. In our example, $\mathbb{E}^{\mathbb{Q}}[S_T] = 100 = S_0$.
+
+### 4.3 The pricing formula
+
+The derivative is itself a traded asset. Its discounted price is therefore also a martingale under $\mathbb{Q}$. At maturity, the derivative is worth its payoff $\varepsilon_T$. The martingale property then gives its price $\Pi_t$ at any time $t$:
+
+:::{.theorem}
+<p class="theorem-title">Risk-neutral pricing formula</p>
+
+$$
+\Pi_t = \mathbb{E}^{\mathbb{Q}}\left[ \beta(t,T)\, \varepsilon_T \,\middle|\, \mathcal{F}_t \right].
+$$
+:::
+
+In our example, $\Pi_0 = \frac{1}{3} \times 20 + \frac{2}{3} \times 0 \approx 6.67$. We recover the price of the replicating portfolio.
+
+Two theorems justify this formula in general markets.
+
+:::{.theorem}
+<p class="theorem-title">Fundamental theorems of asset pricing</p>
+
+1. The market admits no arbitrage if and only if there exists a probability $\mathbb{Q}$, equivalent to $\mathbb{P}$, under which the discounted prices of all traded assets are martingales.
+2. Under no arbitrage, every payoff can be replicated (the market is **complete**) if and only if this probability $\mathbb{Q}$ is unique.
+
+[*For the curious: Harrison and Kreps (1979) and Harrison and Pliska (1981) proved these results; Dalang, Morton and Willinger (1990) completed the discrete-time case. The direction "$\mathbb{Q}$ exists $\Rightarrow$ no arbitrage" takes three lines. Under $\mathbb{Q}$, the discounted value of a self-financing portfolio is a martingale. If $V_0 = 0$, then $\mathbb{E}^{\mathbb{Q}}[\beta(0,T) V_T] = 0$. Since $V_T \geq 0$, we get $V_T = 0$ $\mathbb{Q}$-almost surely, hence $\mathbb{P}$-almost surely by equivalence: no arbitrage.*]{.small}
+:::
+
+The first theorem gives the existence of $\mathbb{Q}$. The second gives its uniqueness, and therefore the uniqueness of the price.
+
+## Conclusion
+
+We asked how to assign a single price to a contract whose payoff depends on an uncertain future, without agreeing on the probabilities of that future. Three ideas answer this question. The discount factor brings future cash flows back to today. The no-arbitrage principle forces two portfolios with the same payoffs to share the same price. Replication then builds, from the underlying and cash, a portfolio that pays exactly the payoff of the derivative. The price of the derivative equals the cost of this portfolio, and the real probabilities play no role. This price takes the form of a discounted expectation under the risk-neutral measure $\mathbb{Q}$. In our binomial example, the call costs 6.67 euros, whatever the investors believe.
+
+The framework rests on assumptions that real markets only approximate:
+
+- **Completeness.** Real markets include jumps, random volatility and assets that nobody trades. Some payoffs cannot be replicated, several measures $\mathbb{Q}$ coexist, and no-arbitrage gives a range of prices instead of a single one.
+- **Frictionless trading.** We assumed no transaction costs, unlimited borrowing at the rate $r$ and free short selling.
+- **Model risk.** The price depends on the model of the underlying. In our example, the values 120 and 90 determine the price; in continuous time, the volatility plays this role.
+
+This article opens two directions. When we let the number of periods of the binomial model grow, the price converges to the Black-Scholes formula. When the expectation has no closed formula, we compute it by simulation with the [Monte Carlo method]{\posts/finance/derivatives/numerical-methods/monte-carlo.qmd}.
+
+<!-- ---
+title: "Basics of Derivative Pricing"
 subtitle: "Financial Derivatives"
 author:
   name: Cheryl KOUADIO
@@ -80,4 +269,4 @@ $$
 
 :::{.callout-note}
 This pricing formula assumes the absence of arbitrage and uses a risk-neutral probability measure. Under this measure, a derivative’s price equals the expected present value of its future cash flows, discounted at the risk-free rate. Together, no-arbitrage, risk-neutral valuation, and discounting allow us to price derivatives consistently with the underlying asset.
-:::
+::: -->

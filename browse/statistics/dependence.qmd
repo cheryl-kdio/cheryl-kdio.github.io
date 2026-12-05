@@ -15,7 +15,7 @@ listing:
   - reading-time
   - description
   date-format: DD/MM/YYYY
-  sort: title
+  sort: "date desc"
   filter-ui: true
   page-size: 100
 ---
